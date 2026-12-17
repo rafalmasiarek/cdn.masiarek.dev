@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-17T00:51:06.241Z",
-  "generated_hour": "2026-12-17T00",
+  "generated_at": "2026-12-17T07:02:26.805Z",
+  "generated_hour": "2026-12-17T07",
   "hostname": "cdn.masiarek.pl",
   "package": "instagram.css",
   "retention": {
@@ -11,7 +11,7 @@
   "daily": [],
   "meta": {
     "source": "cloudflare_graphql",
-    "daily_refreshed_today": true,
-    "previous_generated_at": "2026-12-16T18:49:26.411Z"
+    "daily_refreshed_today": false,
+    "previous_generated_at": "2026-12-17T00:51:06.241Z"
   }
 }

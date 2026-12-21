@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T14:53:49.110Z",
-  "generated_hour": "2026-12-21T14",
+  "generated_at": "2026-12-21T22:29:16.205Z",
+  "generated_hour": "2026-12-21T22",
   "hostname": "cdn.masiarek.pl",
   "package": "js-form-prefill",
   "retention": {
@@ -12,6 +12,6 @@
   "meta": {
     "source": "cloudflare_graphql",
     "daily_refreshed_today": false,
-    "previous_generated_at": "2026-12-21T05:14:32.485Z"
+    "previous_generated_at": "2026-12-21T14:53:49.110Z"
   }
 }

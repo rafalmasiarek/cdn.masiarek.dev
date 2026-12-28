@@ -1,14 +1,14 @@
 {
   "package": "openpgpjs",
-  "version": "v6.3.3",
+  "version": "v6.4.0",
   "channel": "stable",
-  "built_at": "2026-11-20T21:29:30.690Z",
+  "built_at": "2026-12-28T22:53:28.284Z",
   "commit": null,
   "upstream": {
     "type": "github-zipball-build",
     "repo": "openpgpjs/openpgpjs",
-    "tag": "v6.3.3",
-    "release_html_url": "https://github.com/openpgpjs/openpgpjs/releases/tag/v6.3.3"
+    "tag": "v6.4.0",
+    "release_html_url": "https://github.com/openpgpjs/openpgpjs/releases/tag/v6.4.0"
   },
   "meta": {
     "name": "OpenPGP.js",
@@ -19,12 +19,12 @@
   },
   "files": {
     "openpgp.js": {
-      "integrity": "sha384-9lNv4YuSugcErkhsG15puO06jlSbcYFUTRLXBfYNUaKbgabdszzvSLFUjQMG5RtR",
-      "bytes": 1256480
+      "integrity": "sha384-rIgAEoA0jyKMTh3nPsKFBt9D5WhtD+lqW8u4FMUDBQmvgpqUJPgPLZdOOD2MAAcP",
+      "bytes": 1329121
     },
     "openpgp.min.js": {
-      "integrity": "sha384-jKDuyUFRJ2AxmzMjqWxr0OAs3+6BqnZdQLftfRT1KEXtBjeUgg1rX8rI0bvd/z9f",
-      "bytes": 395214
+      "integrity": "sha384-D6Liko7M6U072OG4/iG+5RjFk/TK6l7PQ7O0uxnUlKxlACwxIPRQ++NatrS2sZSh",
+      "bytes": 419472
     }
   }
 }

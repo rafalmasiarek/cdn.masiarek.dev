@@ -2,6 +2,11 @@
   "package": "openpgpjs",
   "versions": [
     {
+      "version": "v6.4.0",
+      "channel": "stable",
+      "built_at": "2026-12-28T22:53:28.284Z"
+    },
+    {
       "version": "v6.3.3",
       "channel": "stable",
       "built_at": "2026-11-20T21:29:30.690Z"

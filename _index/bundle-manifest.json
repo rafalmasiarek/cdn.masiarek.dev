@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T11:23:16.938Z",
+  "generated_at": "2026-12-28T22:53:28.284Z",
   "base_url": "",
   "packages": {
     "twemoji-windows": {
@@ -293,9 +293,9 @@
     "openpgpjs": {
       "channels": {
         "last_stable": {
-          "version": "v6.3.3",
+          "version": "v6.4.0",
           "channel": "stable",
-          "built_at": "2026-11-20T21:29:30.690Z"
+          "built_at": "2026-12-28T22:53:28.284Z"
         },
         "last_beta": {
           "version": "v6.0.0-beta.3.patch.1",
@@ -303,9 +303,9 @@
           "built_at": "2026-01-25T21:46:51.777Z"
         },
         "last_latest": {
-          "version": "v6.3.3",
+          "version": "v6.4.0",
           "channel": "stable",
-          "built_at": "2026-11-20T21:29:30.690Z"
+          "built_at": "2026-12-28T22:53:28.284Z"
         },
         "meta": {
           "name": "OpenPGP.js",
@@ -316,6 +316,29 @@
         }
       },
       "versions": {
+        "v6.4.0": {
+          "channel": "stable",
+          "built_at": "2026-12-28T22:53:28.284Z",
+          "commit": null,
+          "upstream": {
+            "type": "github-zipball-build",
+            "repo": "openpgpjs/openpgpjs",
+            "tag": "v6.4.0",
+            "release_html_url": "https://github.com/openpgpjs/openpgpjs/releases/tag/v6.4.0"
+          },
+          "files": {
+            "openpgp.js": {
+              "url": "/openpgpjs/v6.4.0/openpgp.js",
+              "integrity": "sha384-rIgAEoA0jyKMTh3nPsKFBt9D5WhtD+lqW8u4FMUDBQmvgpqUJPgPLZdOOD2MAAcP",
+              "bytes": 1329121
+            },
+            "openpgp.min.js": {
+              "url": "/openpgpjs/v6.4.0/openpgp.min.js",
+              "integrity": "sha384-D6Liko7M6U072OG4/iG+5RjFk/TK6l7PQ7O0uxnUlKxlACwxIPRQ++NatrS2sZSh",
+              "bytes": 419472
+            }
+          }
+        },
         "v6.3.3": {
           "channel": "stable",
           "built_at": "2026-11-20T21:29:30.690Z",

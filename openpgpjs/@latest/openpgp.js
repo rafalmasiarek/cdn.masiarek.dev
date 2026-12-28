@@ -1,4 +1,4 @@
-/*! OpenPGP.js v6.3.3 - 2026-11-20 - this is LGPL licensed code, see LICENSE/our website https://openpgpjs.org/ for more information. */
+/*! OpenPGP.js v6.4.0 - 2026-12-28 - this is LGPL licensed code, see LICENSE/our website https://openpgpjs.org/ for more information. */
 var openpgp = (function (exports) {
   'use strict';
 
@@ -1122,7 +1122,11 @@ var openpgp = (function (exports) {
           /** Ed25519 (Sign only) */
           ed25519: 27,
           /** Ed448 (Sign only) */
-          ed448: 28
+          ed448: 28,
+          /** ML-DSA-65 + Ed25519 (Sign only) */
+          mldsa65Ed25519: 30,
+          /** ML-KEM-768 + X25519 (Encrypt only) */
+          mlkem768X25519: 35
       },
       /** {@link https://tools.ietf.org/html/rfc4880#section-9.2|RFC4880, section 9.2}
        * @enum {Integer}
@@ -1740,7 +1744,7 @@ var openpgp = (function (exports) {
        * @memberof module:config
        * @property {String} versionString A version string to be included in armored messages
        */
-      versionString: 'OpenPGP.js 6.3.3',
+      versionString: 'OpenPGP.js 6.4.0',
       /**
        * @memberof module:config
        * @property {String} commentString A comment string to be included in armored messages
@@ -2977,7 +2981,7 @@ var openpgp = (function (exports) {
       });
       return BigInt('0x0' + s);
   }
-  function mod$1(a, m) {
+  function mod$3(a, m) {
       const reduced = a % m;
       return reduced < _0n$8 ? reduced + m : reduced;
   }
@@ -3075,7 +3079,7 @@ var openpgp = (function (exports) {
       if (gcd !== _1n$c) {
           throw new Error('Inverse does not exist');
       }
-      return mod$1(x + n, n);
+      return mod$3(x + n, n);
   }
   /**
    * Compute greatest common divisor between this and n
@@ -3226,7 +3230,7 @@ var openpgp = (function (exports) {
       // However, we request 64 extra random bits so that the bias is negligible.
       // Section B.1.1 here: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf
       const r = uint8ArrayToBigInt(getRandomBytes(bytes + 8));
-      return mod$1(r, modulus) + min;
+      return mod$3(r, modulus) + min;
   }
 
   // OpenPGP.js - An OpenPGP implementation in javascript
@@ -3268,15 +3272,15 @@ var openpgp = (function (exports) {
        */
       const adds = [1, 6, 5, 4, 3, 2, 1, 4, 3, 2, 1, 2, 1, 4, 3, 2, 1, 2, 1, 4, 3, 2, 1, 6, 5, 4, 3, 2, 1, 2];
       let n = getRandomBigInteger(min, min << _1n$b);
-      let i = bigIntToNumber(mod$1(n, _30n));
+      let i = bigIntToNumber(mod$3(n, _30n));
       do {
           n += BigInt(adds[i]);
           i = (i + adds[i]) % adds.length;
           // If reached the maximum, go back to the minimum.
           if (bitLength(n) > bits) {
-              n = mod$1(n, min << _1n$b);
+              n = mod$3(n, min << _1n$b);
               n += min;
-              i = bigIntToNumber(mod$1(n, _30n));
+              i = bigIntToNumber(mod$3(n, _30n));
           }
       } while (!isProbablePrime(n, e, k));
       return n;
@@ -3315,7 +3319,7 @@ var openpgp = (function (exports) {
   }
   function divisionTest(n) {
       const _0n = BigInt(0);
-      return smallPrimes.every(m => mod$1(n, m) !== _0n);
+      return smallPrimes.every(m => mod$3(n, m) !== _0n);
   }
   // https://github.com/gpg/libgcrypt/blob/master/cipher/primegen.c
   const smallPrimes = [
@@ -3454,7 +3458,7 @@ var openpgp = (function (exports) {
           }
           let i;
           for (i = 1; i < s; i++) {
-              x = mod$1(x * x, n);
+              x = mod$3(x * x, n);
               if (x === _1n$b) {
                   return false;
               }
@@ -3778,7 +3782,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Uint8Array>} RSA Signature.
    * @async
    */
-  async function sign$6(hashAlgo, data, n, e, d, p, q, u, hashed) {
+  async function sign$9(hashAlgo, data, n, e, d, p, q, u, hashed) {
       if (getHashByteLength(hashAlgo) >= n.length) {
           // Throw here instead of `emsaEncode` below, to provide a clearer and consistent error
           // e.g. if a 512-bit RSA key is used with a SHA-512 digest.
@@ -3812,7 +3816,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Boolean>}
    * @async
    */
-  async function verify$6(hashAlgo, data, s, n, e, hashed) {
+  async function verify$9(hashAlgo, data, s, n, e, hashed) {
       if (data && !util.isStream(data)) {
           if (util.getWebCrypto()) {
               try {
@@ -3837,7 +3841,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function encrypt$6(data, n, e) {
+  async function encrypt$7(data, n, e) {
       if (util.getNodeCrypto()) {
           return nodeEncrypt$1(data, n, e);
       }
@@ -3859,7 +3863,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function decrypt$6(data, n, e, d, p, q, u, randomPayload) {
+  async function decrypt$7(data, n, e, d, p, q, u, randomPayload) {
       // Node v18.19.1, 20.11.1 and 21.6.2 have disabled support for PKCS#1 decryption,
       // and we want to avoid checking the error type to decide if the random payload
       // should indeed be returned.
@@ -3886,7 +3890,7 @@ var openpgp = (function (exports) {
    *                                  RSA private prime p, RSA private prime q, u = p ** -1 mod q
    * @async
    */
-  async function generate$4(bits, e) {
+  async function generate$a(bits, e) {
       e = BigInt(e);
       // Native RSA keygen using Web Crypto
       if (util.getWebCrypto()) {
@@ -3962,7 +3966,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function validateParams$9(n, e, d, p, q, u) {
+  async function validateParams$f(n, e, d, p, q, u) {
       n = uint8ArrayToBigInt(n);
       p = uint8ArrayToBigInt(p);
       q = uint8ArrayToBigInt(q);
@@ -3973,7 +3977,7 @@ var openpgp = (function (exports) {
       const _2n = BigInt(2);
       // expect p*u = 1 mod q
       u = uint8ArrayToBigInt(u);
-      if (mod$1(p * u, q) !== BigInt(1)) {
+      if (mod$3(p * u, q) !== BigInt(1)) {
           return false;
       }
       e = uint8ArrayToBigInt(e);
@@ -3988,7 +3992,7 @@ var openpgp = (function (exports) {
       const nSizeOver3 = BigInt(Math.floor(bitLength(n) / 3));
       const r = getRandomBigInteger(_2n, _2n << nSizeOver3); // r in [ 2, 2^{|n|/3} ) < p and q
       const rde = r * d * e;
-      const areInverses = mod$1(rde, p - _1n$a) === r && mod$1(rde, q - _1n$a) === r;
+      const areInverses = mod$3(rde, p - _1n$a) === r && mod$3(rde, q - _1n$a) === r;
       if (!areInverses) {
           return false;
       }
@@ -4090,16 +4094,16 @@ var openpgp = (function (exports) {
       if (data >= n) {
           throw new Error('Data too large.');
       }
-      const dq = mod$1(d, q - _1n$a); // d mod (q-1)
-      const dp = mod$1(d, p - _1n$a); // d mod (p-1)
+      const dq = mod$3(d, q - _1n$a); // d mod (q-1)
+      const dp = mod$3(d, p - _1n$a); // d mod (p-1)
       const unblinder = getRandomBigInteger(BigInt(2), n);
       const blinder = modExp(modInv(unblinder, n), e, n);
-      data = mod$1(data * blinder, n);
+      data = mod$3(data * blinder, n);
       const mp = modExp(data, dp, p); // data**{d mod (q-1)} mod p
       const mq = modExp(data, dq, q); // data**{d mod (p-1)} mod q
-      const h = mod$1(u * (mq - mp), q); // u * (mq-mp) mod q (operands already < q)
+      const h = mod$3(u * (mq - mp), q); // u * (mq-mp) mod q (operands already < q)
       let result = h * p + mp; // result < n due to relations above
-      result = mod$1(result * unblinder, n);
+      result = mod$3(result * unblinder, n);
       return emeDecode(bigIntToUint8Array(result, 'be', byteLength(n)), randomPayload);
   }
   /** Convert Openpgp private key params to jwk key according to
@@ -4116,8 +4120,8 @@ var openpgp = (function (exports) {
       const pNum = uint8ArrayToBigInt(p);
       const qNum = uint8ArrayToBigInt(q);
       const dNum = uint8ArrayToBigInt(d);
-      let dq = mod$1(dNum, qNum - _1n$a); // d mod (q-1)
-      let dp = mod$1(dNum, pNum - _1n$a); // d mod (p-1)
+      let dq = mod$3(dNum, qNum - _1n$a); // d mod (q-1)
+      let dp = mod$3(dNum, pNum - _1n$a); // d mod (p-1)
       dp = bigIntToUint8Array(dp);
       dq = bigIntToUint8Array(dq);
       return {
@@ -4196,7 +4200,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function encrypt$5(data, p, g, y) {
+  async function encrypt$6(data, p, g, y) {
       p = uint8ArrayToBigInt(p);
       g = uint8ArrayToBigInt(g);
       y = uint8ArrayToBigInt(y);
@@ -4207,7 +4211,7 @@ var openpgp = (function (exports) {
       const k = getRandomBigInteger(_1n$9, p - _1n$9);
       return {
           c1: bigIntToUint8Array(modExp(g, k, p)),
-          c2: bigIntToUint8Array(mod$1(modExp(y, k, p) * m, p))
+          c2: bigIntToUint8Array(mod$3(modExp(y, k, p) * m, p))
       };
   }
   /**
@@ -4223,12 +4227,12 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function decrypt$5(c1, c2, p, x, randomPayload) {
+  async function decrypt$6(c1, c2, p, x, randomPayload) {
       c1 = uint8ArrayToBigInt(c1);
       c2 = uint8ArrayToBigInt(c2);
       p = uint8ArrayToBigInt(p);
       x = uint8ArrayToBigInt(x);
-      const padded = mod$1(modInv(modExp(c1, x, p), p) * c2, p);
+      const padded = mod$3(modInv(modExp(c1, x, p), p) * c2, p);
       return emeDecode(bigIntToUint8Array(padded, 'be', byteLength(p)), randomPayload);
   }
   /**
@@ -4241,7 +4245,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function validateParams$8(pBytes, gBytes, yBytes, xBytes) {
+  async function validateParams$e(pBytes, gBytes, yBytes, xBytes) {
       const p = uint8ArrayToBigInt(pBytes);
       const g = uint8ArrayToBigInt(gBytes);
       const y = uint8ArrayToBigInt(yBytes);
@@ -4273,7 +4277,7 @@ var openpgp = (function (exports) {
       const _2n = BigInt(2);
       const threshold = _2n << BigInt(17); // we want order > threshold
       while (i < threshold) {
-          res = mod$1(res * g, p);
+          res = mod$3(res * g, p);
           if (res === _1n$9) {
               return false;
           }
@@ -4728,7 +4732,7 @@ var openpgp = (function (exports) {
    * @param {module:enums.publicKey} algo - Algorithm identifier
    * @returns {Promise<{ A: Uint8Array, seed: Uint8Array }>}
    */
-  async function generate$3(algo) {
+  async function generate$9(algo) {
       switch (algo) {
           case enums.publicKey.ed25519:
               try {
@@ -4781,13 +4785,7 @@ var openpgp = (function (exports) {
    * }>} Signature of the message
    * @async
    */
-  async function sign$5(algo, hashAlgo, message, publicKey, privateKey, hashed) {
-      if (getHashByteLength(hashAlgo) < getHashByteLength(getPreferredHashAlgo$2(algo))) {
-          // Enforce digest sizes:
-          // - Ed25519: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.4-4
-          // - Ed448: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.5-4
-          throw new Error('Hash algorithm too weak for EdDSA.');
-      }
+  async function sign$8(algo, hashAlgo, message, publicKey, privateKey, hashed) {
       switch (algo) {
           case enums.publicKey.ed25519:
               try {
@@ -4826,13 +4824,7 @@ var openpgp = (function (exports) {
    * @returns {Boolean}
    * @async
    */
-  async function verify$5(algo, hashAlgo, { RS }, m, publicKey, hashed) {
-      if (getHashByteLength(hashAlgo) < getHashByteLength(getPreferredHashAlgo$2(algo))) {
-          // Enforce digest sizes:
-          // - Ed25519: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.4-4
-          // - Ed448: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.5-4
-          throw new Error('Hash algorithm too weak for EdDSA.');
-      }
+  async function verify$8(algo, hashAlgo, { RS }, m, publicKey, hashed) {
       switch (algo) {
           case enums.publicKey.ed25519:
               try {
@@ -4866,7 +4858,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Boolean>} Whether params are valid.
    * @async
    */
-  async function validateParams$7(algo, A, seed) {
+  async function validateParams$d(algo, A, seed) {
       switch (algo) {
           case enums.publicKey.ed25519:
               // If webcrypto support is available, we sign-verify random data, as the import-export
@@ -4950,12 +4942,12 @@ var openpgp = (function (exports) {
 
   var eddsa$1 = /*#__PURE__*/Object.freeze({
     __proto__: null,
-    generate: generate$3,
+    generate: generate$9,
     getPayloadSize: getPayloadSize$1,
     getPreferredHashAlgo: getPreferredHashAlgo$2,
-    sign: sign$5,
-    validateParams: validateParams$7,
-    verify: verify$5
+    sign: sign$8,
+    validateParams: validateParams$d,
+    verify: verify$8
   });
 
   /**
@@ -5071,7 +5063,7 @@ var openpgp = (function (exports) {
       return res;
   }
   /** Compares 2 uint8array-s in kinda constant time. */
-  function equalBytes(a, b) {
+  function equalBytes$1(a, b) {
       if (a.length !== b.length)
           return false;
       let diff = 0;
@@ -5554,7 +5546,7 @@ var openpgp = (function (exports) {
       return (sbox2[(s0 & 0xff) | (s1 & 0xff00)] |
           (sbox2[((s2 >>> 16) & 0xff) | ((s3 >>> 16) & 0xff00)] << 16));
   }
-  function encrypt$4(xk, s0, s1, s2, s3) {
+  function encrypt$5(xk, s0, s1, s2, s3) {
       const { sbox2, T01, T23 } = tableEncoding;
       let k = 0;
       (s0 ^= xk[k++]), (s1 ^= xk[k++]), (s2 ^= xk[k++]), (s3 ^= xk[k++]);
@@ -5574,7 +5566,7 @@ var openpgp = (function (exports) {
       return { s0: t0, s1: t1, s2: t2, s3: t3 };
   }
   // Can't be merged with encrypt: arg positions for apply0123 / applySbox are different
-  function decrypt$4(xk, s0, s1, s2, s3) {
+  function decrypt$5(xk, s0, s1, s2, s3) {
       const { sbox2, T01, T23 } = tableDecoding;
       let k = 0;
       (s0 ^= xk[k++]), (s1 ^= xk[k++]), (s2 ^= xk[k++]), (s3 ^= xk[k++]);
@@ -5603,7 +5595,7 @@ var openpgp = (function (exports) {
       const ctr = nonce;
       const c32 = u32$1(ctr);
       // Fill block (empty, ctr=0)
-      let { s0, s1, s2, s3 } = encrypt$4(xk, c32[0], c32[1], c32[2], c32[3]);
+      let { s0, s1, s2, s3 } = encrypt$5(xk, c32[0], c32[1], c32[2], c32[3]);
       const src32 = u32$1(src);
       const dst32 = u32$1(dst);
       // process blocks
@@ -5619,7 +5611,7 @@ var openpgp = (function (exports) {
               ctr[i] = carry & 0xff;
               carry >>>= 8;
           }
-          ({ s0, s1, s2, s3 } = encrypt$4(xk, c32[0], c32[1], c32[2], c32[3]));
+          ({ s0, s1, s2, s3 } = encrypt$5(xk, c32[0], c32[1], c32[2], c32[3]));
       }
       // leftovers (less than block)
       // It's possible to handle > u32 fast, but is it worth it?
@@ -5649,7 +5641,7 @@ var openpgp = (function (exports) {
       const srcLen = src.length;
       // Fill block (empty, ctr=0)
       let ctrNum = view.getUint32(ctrPos, isLE); // read current counter value
-      let { s0, s1, s2, s3 } = encrypt$4(xk, c32[0], c32[1], c32[2], c32[3]);
+      let { s0, s1, s2, s3 } = encrypt$5(xk, c32[0], c32[1], c32[2], c32[3]);
       // process blocks
       for (let i = 0; i + 4 <= src32.length; i += 4) {
           dst32[i + 0] = src32[i + 0] ^ s0;
@@ -5658,7 +5650,7 @@ var openpgp = (function (exports) {
           dst32[i + 3] = src32[i + 3] ^ s3;
           ctrNum = (ctrNum + 1) >>> 0; // u32 wrap
           view.setUint32(ctrPos, ctrNum, isLE);
-          ({ s0, s1, s2, s3 } = encrypt$4(xk, c32[0], c32[1], c32[2], c32[3]));
+          ({ s0, s1, s2, s3 } = encrypt$5(xk, c32[0], c32[1], c32[2], c32[3]));
       }
       // leftovers (less than a block)
       const start = BLOCK_SIZE * Math.floor(src32.length / BLOCK_SIZE32);
@@ -5767,13 +5759,13 @@ var openpgp = (function (exports) {
               let i = 0;
               for (; i + 4 <= b.length;) {
                   (s0 ^= b[i + 0]), (s1 ^= b[i + 1]), (s2 ^= b[i + 2]), (s3 ^= b[i + 3]);
-                  ({ s0, s1, s2, s3 } = encrypt$4(xk, s0, s1, s2, s3));
+                  ({ s0, s1, s2, s3 } = encrypt$5(xk, s0, s1, s2, s3));
                   (o[i++] = s0), (o[i++] = s1), (o[i++] = s2), (o[i++] = s3);
               }
               if (pcks5) {
                   const tmp32 = padPCKS(plaintext.subarray(i * 4));
                   (s0 ^= tmp32[0]), (s1 ^= tmp32[1]), (s2 ^= tmp32[2]), (s3 ^= tmp32[3]);
-                  ({ s0, s1, s2, s3 } = encrypt$4(xk, s0, s1, s2, s3));
+                  ({ s0, s1, s2, s3 } = encrypt$5(xk, s0, s1, s2, s3));
                   (o[i++] = s0), (o[i++] = s1), (o[i++] = s2), (o[i++] = s3);
               }
               clean$1(...toClean);
@@ -5799,7 +5791,7 @@ var openpgp = (function (exports) {
                   // prettier-ignore
                   const ps0 = s0, ps1 = s1, ps2 = s2, ps3 = s3;
                   (s0 = b[i + 0]), (s1 = b[i + 1]), (s2 = b[i + 2]), (s3 = b[i + 3]);
-                  const { s0: o0, s1: o1, s2: o2, s3: o3 } = decrypt$4(xk, s0, s1, s2, s3);
+                  const { s0: o0, s1: o1, s2: o2, s3: o3 } = decrypt$5(xk, s0, s1, s2, s3);
                   (o[i++] = o0 ^ ps0), (o[i++] = o1 ^ ps1), (o[i++] = o2 ^ ps2), (o[i++] = o3 ^ ps3);
               }
               clean$1(...toClean);
@@ -5832,7 +5824,7 @@ var openpgp = (function (exports) {
           // prettier-ignore
           let s0 = n32[0], s1 = n32[1], s2 = n32[2], s3 = n32[3];
           for (let i = 0; i + 4 <= src32.length;) {
-              const { s0: e0, s1: e1, s2: e2, s3: e3 } = encrypt$4(xk, s0, s1, s2, s3);
+              const { s0: e0, s1: e1, s2: e2, s3: e3 } = encrypt$5(xk, s0, s1, s2, s3);
               dst32[i + 0] = src32[i + 0] ^ e0;
               dst32[i + 1] = src32[i + 1] ^ e1;
               dst32[i + 2] = src32[i + 2] ^ e2;
@@ -5842,7 +5834,7 @@ var openpgp = (function (exports) {
           // leftovers (less than block)
           const start = BLOCK_SIZE * Math.floor(src32.length / BLOCK_SIZE32);
           if (start < srcLen) {
-              ({ s0, s1, s2, s3 } = encrypt$4(xk, s0, s1, s2, s3));
+              ({ s0, s1, s2, s3 } = encrypt$5(xk, s0, s1, s2, s3));
               const buf = u8$1(new Uint32Array([s0, s1, s2, s3]));
               for (let i = start, pos = 0; i < srcLen; i++, pos++)
                   dst[i] = src[i] ^ buf[pos];
@@ -5933,7 +5925,7 @@ var openpgp = (function (exports) {
               const passedTag = ciphertext.subarray(-tagLength);
               const tag = _computeTag(authKey, tagMask, data);
               toClean.push(tag);
-              if (!equalBytes(tag, passedTag))
+              if (!equalBytes$1(tag, passedTag))
                   throw new Error('aes/gcm: invalid ghash tag');
               const out = ctr32(xk, false, counter, data);
               clean$1(...toClean);
@@ -5949,7 +5941,7 @@ var openpgp = (function (exports) {
       if (!isBytes32(xk))
           throw new Error('_encryptBlock accepts result of expandKeyLE');
       const b32 = u32$1(block);
-      let { s0, s1, s2, s3 } = encrypt$4(xk, b32[0], b32[1], b32[2], b32[3]);
+      let { s0, s1, s2, s3 } = encrypt$5(xk, b32[0], b32[1], b32[2], b32[3]);
       (b32[0] = s0), (b32[1] = s1), (b32[2] = s2), (b32[3] = s3);
       return block;
   }
@@ -5958,7 +5950,7 @@ var openpgp = (function (exports) {
       if (!isBytes32(xk))
           throw new Error('_decryptBlock accepts result of expandKeyLE');
       const b32 = u32$1(block);
-      let { s0, s1, s2, s3 } = decrypt$4(xk, b32[0], b32[1], b32[2], b32[3]);
+      let { s0, s1, s2, s3 } = decrypt$5(xk, b32[0], b32[1], b32[2], b32[3]);
       (b32[0] = s0), (b32[1] = s1), (b32[2] = s2), (b32[3] = s3);
       return block;
   }
@@ -5999,7 +5991,7 @@ var openpgp = (function (exports) {
               let a0 = o32[0], a1 = o32[1]; // A
               for (let j = 0, ctr = 1; j < 6; j++) {
                   for (let pos = 2; pos < o32.length; pos += 2, ctr++) {
-                      const { s0, s1, s2, s3 } = encrypt$4(xk, a0, a1, o32[pos], o32[pos + 1]);
+                      const { s0, s1, s2, s3 } = encrypt$5(xk, a0, a1, o32[pos], o32[pos + 1]);
                       // A = MSB(64, B) ^ t where t = (n*j)+i
                       (a0 = s0), (a1 = s1 ^ byteSwap$1(ctr)), (o32[pos] = s2), (o32[pos + 1] = s3);
                   }
@@ -6022,7 +6014,7 @@ var openpgp = (function (exports) {
               for (let j = 0, ctr = chunks * 6; j < 6; j++) {
                   for (let pos = chunks * 2; pos >= 1; pos -= 2, ctr--) {
                       a1 ^= byteSwap$1(ctr);
-                      const { s0, s1, s2, s3 } = decrypt$4(xk, a0, a1, o32[pos], o32[pos + 1]);
+                      const { s0, s1, s2, s3 } = decrypt$5(xk, a0, a1, o32[pos], o32[pos + 1]);
                       (a0 = s0), (a1 = s1), (o32[pos] = s2), (o32[pos + 1] = s3);
                   }
               }
@@ -6057,7 +6049,7 @@ var openpgp = (function (exports) {
               throw new Error('invalid ciphertext length');
           const out = copyBytes$1(ciphertext);
           AESW.decrypt(kek, out);
-          if (!equalBytes(out.subarray(0, 8), AESKW_IV))
+          if (!equalBytes$1(out.subarray(0, 8), AESKW_IV))
               throw new Error('integrity check failed');
           out.subarray(0, 8).fill(0); // ciphertext.subarray(0, 8) === IV, but we clean it anyway
           return out.subarray(8);
@@ -6067,8 +6059,8 @@ var openpgp = (function (exports) {
   const unsafe = {
       expandKeyLE,
       expandKeyDecLE,
-      encrypt: encrypt$4,
-      decrypt: decrypt$4,
+      encrypt: encrypt$5,
+      decrypt: decrypt$5,
       encryptBlock,
       decryptBlock,
       ctrCounter,
@@ -6268,7 +6260,7 @@ var openpgp = (function (exports) {
    * @param {module:enums.publicKey} algo - Algorithm identifier
    * @returns {Promise<{ A: Uint8Array, k: Uint8Array }>}
    */
-  async function generate$2(algo) {
+  async function generate$8(algo) {
       switch (algo) {
           case enums.publicKey.x25519:
               try {
@@ -6320,7 +6312,7 @@ var openpgp = (function (exports) {
   * @returns {Promise<Boolean>} Whether params are valid.
   * @async
   */
-  async function validateParams$6(algo, A, k) {
+  async function validateParams$c(algo, A, k) {
       switch (algo) {
           case enums.publicKey.x25519:
               // Validation is typically not run for ECDH, since encryption subkeys are only validated
@@ -6359,7 +6351,7 @@ var openpgp = (function (exports) {
    * }>} ephemeral public key (K_A) and encrypted key
    * @async
    */
-  async function encrypt$3(algo, data, recipientA) {
+  async function encrypt$4(algo, data, recipientA) {
       const { ephemeralPublicKey, sharedSecret } = await generateEphemeralEncryptionMaterial(algo, recipientA);
       const hkdfInput = util.concatUint8Array([
           ephemeralPublicKey,
@@ -6396,7 +6388,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Uint8Array>} decrypted session key data
    * @async
    */
-  async function decrypt$3(algo, ephemeralPublicKey, wrappedKey, A, k) {
+  async function decrypt$4(algo, ephemeralPublicKey, wrappedKey, A, k) {
       const sharedSecret = await recomputeSharedSecret(algo, ephemeralPublicKey, A, k);
       const hkdfInput = util.concatUint8Array([
           ephemeralPublicKey,
@@ -6562,13 +6554,13 @@ var openpgp = (function (exports) {
 
   var ecdh_x = /*#__PURE__*/Object.freeze({
     __proto__: null,
-    decrypt: decrypt$3,
-    encrypt: encrypt$3,
-    generate: generate$2,
+    decrypt: decrypt$4,
+    encrypt: encrypt$4,
+    generate: generate$8,
     generateEphemeralEncryptionMaterial: generateEphemeralEncryptionMaterial,
     getPayloadSize: getPayloadSize,
     recomputeSharedSecret: recomputeSharedSecret,
-    validateParams: validateParams$6
+    validateParams: validateParams$c
   });
 
   // OpenPGP.js - An OpenPGP implementation in javascript
@@ -6746,7 +6738,7 @@ var openpgp = (function (exports) {
                   return nodeGenKeyPair(this.name);
               case 'curve25519Legacy': {
                   // the private key must be stored in big endian and already clamped: https://www.ietf.org/archive/id/draft-ietf-openpgp-crypto-refresh-13.html#section-5.5.5.6.1.1-3
-                  const { k, A } = await generate$2(enums.publicKey.x25519);
+                  const { k, A } = await generate$8(enums.publicKey.x25519);
                   const privateKey = k.slice().reverse();
                   privateKey[0] = (privateKey[0] & 127) | 64;
                   privateKey[31] &= 248;
@@ -6754,7 +6746,7 @@ var openpgp = (function (exports) {
                   return { publicKey, privateKey };
               }
               case 'ed25519Legacy': {
-                  const { seed: privateKey, A } = await generate$3(enums.publicKey.ed25519);
+                  const { seed: privateKey, A } = await generate$9(enums.publicKey.ed25519);
                   const publicKey = util.concatUint8Array([new Uint8Array([this.wireFormatLeadingByte]), A]);
                   return { publicKey, privateKey };
               }
@@ -6763,7 +6755,7 @@ var openpgp = (function (exports) {
           }
       }
   }
-  async function generate$1(curveName) {
+  async function generate$7(curveName) {
       const curve = new CurveWithOID(curveName);
       const { oid, hash, cipher } = curve;
       const keyPair = await curve.genKeyPair();
@@ -6815,7 +6807,7 @@ var openpgp = (function (exports) {
           if (Q.length < 1 || Q[0] !== 0x40) {
               return false;
           }
-          return validateParams$6(enums.publicKey.x25519, Q.subarray(1), dLittleEndian);
+          return validateParams$c(enums.publicKey.x25519, Q.subarray(1), dLittleEndian);
       }
       const nobleCurve = await util.getNobleCurve(enums.publicKey.ecdsa, curveName); // excluding curve25519Legacy, ecdh and ecdsa use the same curves
       /*
@@ -6960,7 +6952,7 @@ var openpgp = (function (exports) {
    * }>} Signature of the message
    * @async
    */
-  async function sign$4(oid, hashAlgo, message, publicKey, privateKey, hashed) {
+  async function sign$7(oid, hashAlgo, message, publicKey, privateKey, hashed) {
       const curve = new CurveWithOID(oid);
       checkPublicPointEnconding(curve, publicKey);
       if (message && !util.isStream(message)) {
@@ -7006,7 +6998,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Boolean>}
    * @async
    */
-  async function verify$4(oid, hashAlgo, signature, message, publicKey, hashed) {
+  async function verify$7(oid, hashAlgo, signature, message, publicKey, hashed) {
       const curve = new CurveWithOID(oid);
       checkPublicPointEnconding(curve, publicKey);
       // See https://github.com/openpgpjs/openpgpjs/pull/948.
@@ -7053,7 +7045,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Boolean>} Whether params are valid.
    * @async
    */
-  async function validateParams$5(oid, Q, d) {
+  async function validateParams$b(oid, Q, d) {
       const curve = new CurveWithOID(oid);
       // Reject curves x25519 and ed25519
       if (curve.keyType !== enums.publicKey.ecdsa) {
@@ -7068,8 +7060,8 @@ var openpgp = (function (exports) {
               const hashAlgo = enums.hash.sha256;
               const hashed = await computeDigest(hashAlgo, message);
               try {
-                  const signature = await sign$4(oid, hashAlgo, message, Q, d, hashed);
-                  return await verify$4(oid, hashAlgo, signature, message, Q, hashed);
+                  const signature = await sign$7(oid, hashAlgo, message, Q, d, hashed);
+                  return await verify$7(oid, hashAlgo, signature, message, Q, hashed);
               }
               catch {
                   return false;
@@ -7164,9 +7156,9 @@ var openpgp = (function (exports) {
 
   var ecdsa$1 = /*#__PURE__*/Object.freeze({
     __proto__: null,
-    sign: sign$4,
-    validateParams: validateParams$5,
-    verify: verify$4
+    sign: sign$7,
+    validateParams: validateParams$b,
+    verify: verify$7
   });
 
   // OpenPGP.js - An OpenPGP implementation in javascript
@@ -7205,16 +7197,10 @@ var openpgp = (function (exports) {
    * }>} Signature of the message
    * @async
    */
-  async function sign$3(oid, hashAlgo, message, publicKey, privateKey, hashed) {
+  async function sign$6(oid, hashAlgo, message, publicKey, privateKey, hashed) {
       const curve = new CurveWithOID(oid);
       checkPublicPointEnconding(curve, publicKey);
-      if (getHashByteLength(hashAlgo) < getHashByteLength(enums.hash.sha256)) {
-          // Enforce digest sizes, since the constraint was already present in RFC4880bis:
-          // see https://tools.ietf.org/id/draft-ietf-openpgp-rfc4880bis-10.html#section-15-7.2
-          // and https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.3-3
-          throw new Error('Hash algorithm too weak for EdDSA.');
-      }
-      const { RS: signature } = await sign$5(enums.publicKey.ed25519, hashAlgo, message, publicKey.subarray(1), privateKey, hashed);
+      const { RS: signature } = await sign$8(enums.publicKey.ed25519, hashAlgo, message, publicKey.subarray(1), privateKey, hashed);
       // EdDSA signature params are returned in little-endian format
       return {
           r: signature.subarray(0, 32),
@@ -7234,17 +7220,11 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function verify$3(oid, hashAlgo, { r, s }, m, publicKey, hashed) {
+  async function verify$6(oid, hashAlgo, { r, s }, m, publicKey, hashed) {
       const curve = new CurveWithOID(oid);
       checkPublicPointEnconding(curve, publicKey);
-      if (getHashByteLength(hashAlgo) < getHashByteLength(enums.hash.sha256)) {
-          // Enforce digest sizes, since the constraint was already present in RFC4880bis:
-          // see https://tools.ietf.org/id/draft-ietf-openpgp-rfc4880bis-10.html#section-15-7.2
-          // and https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.3-3
-          throw new Error('Hash algorithm too weak for EdDSA.');
-      }
       const RS = util.concatUint8Array([r, s]);
-      return verify$5(enums.publicKey.ed25519, hashAlgo, { RS }, m, publicKey.subarray(1), hashed);
+      return verify$8(enums.publicKey.ed25519, hashAlgo, { RS }, m, publicKey.subarray(1), hashed);
   }
   /**
    * Validate legacy EdDSA parameters
@@ -7254,7 +7234,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Boolean>} Whether params are valid.
    * @async
    */
-  async function validateParams$4(oid, Q, k) {
+  async function validateParams$a(oid, Q, k) {
       // Check whether the given curve is supported
       if (oid.getName() !== enums.curve.ed25519Legacy) {
           return false;
@@ -7263,14 +7243,14 @@ var openpgp = (function (exports) {
       if (Q.length < 1 || Q[0] !== 0x40) {
           return false;
       }
-      return validateParams$7(enums.publicKey.ed25519, Q.subarray(1), k);
+      return validateParams$d(enums.publicKey.ed25519, Q.subarray(1), k);
   }
 
   var eddsa_legacy = /*#__PURE__*/Object.freeze({
     __proto__: null,
-    sign: sign$3,
-    validateParams: validateParams$4,
-    verify: verify$3
+    sign: sign$6,
+    validateParams: validateParams$a,
+    verify: verify$6
   });
 
   // OpenPGP.js - An OpenPGP implementation in javascript
@@ -7355,7 +7335,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Boolean>} Whether params are valid.
    * @async
    */
-  async function validateParams$3(oid, Q, d) {
+  async function validateParams$9(oid, Q, d) {
       return validateStandardParams(enums.publicKey.ecdh, oid, Q, d);
   }
   // Build Param for ECDH algorithm (RFC 6637)
@@ -7436,7 +7416,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<{publicKey: Uint8Array, wrappedKey: Uint8Array}>}
    * @async
    */
-  async function encrypt$2(oid, kdfParams, data, Q, fingerprint) {
+  async function encrypt$3(oid, kdfParams, data, Q, fingerprint) {
       const m = encode(data);
       const curve = new CurveWithOID(oid);
       checkPublicPointEnconding(curve, Q);
@@ -7499,7 +7479,7 @@ var openpgp = (function (exports) {
    * @returns {Promise<Uint8Array>} Value derived from session key.
    * @async
    */
-  async function decrypt$2(oid, kdfParams, V, C, Q, d, fingerprint) {
+  async function decrypt$3(oid, kdfParams, V, C, Q, d, fingerprint) {
       const curve = new CurveWithOID(oid);
       checkPublicPointEnconding(curve, Q);
       checkPublicPointEnconding(curve, V);
@@ -7635,9 +7615,9 @@ var openpgp = (function (exports) {
 
   var ecdh$1 = /*#__PURE__*/Object.freeze({
     __proto__: null,
-    decrypt: decrypt$2,
-    encrypt: encrypt$2,
-    validateParams: validateParams$3
+    decrypt: decrypt$3,
+    encrypt: encrypt$3,
+    validateParams: validateParams$9
   });
 
   // OpenPGP.js - An OpenPGP implementation in javascript
@@ -7674,7 +7654,7 @@ var openpgp = (function (exports) {
     ecdsa: ecdsa$1,
     eddsa: eddsa$1,
     eddsaLegacy: eddsa_legacy,
-    generate: generate$1,
+    generate: generate$7,
     getPreferredHashAlgo: getPreferredHashAlgo$1
   });
 
@@ -7718,7 +7698,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function sign$2(hashAlgo, hashed, g, p, q, x) {
+  async function sign$5(hashAlgo, hashed, g, p, q, x) {
       const _0n = BigInt(0);
       p = uint8ArrayToBigInt(p);
       q = uint8ArrayToBigInt(q);
@@ -7728,14 +7708,14 @@ var openpgp = (function (exports) {
       let r;
       let s;
       let t;
-      g = mod$1(g, p);
-      x = mod$1(x, q);
+      g = mod$3(g, p);
+      x = mod$3(x, q);
       // If the output size of the chosen hash is larger than the number of
       // bits of q, the hash result is truncated to fit by taking the number
       // of leftmost bits equal to the number of bits of q.  This (possibly
       // truncated) hash function result is treated as a number and used
       // directly in the DSA signature algorithm.
-      const h = mod$1(uint8ArrayToBigInt(hashed.subarray(0, byteLength(q))), q);
+      const h = mod$3(uint8ArrayToBigInt(hashed.subarray(0, byteLength(q))), q);
       // FIPS-186-4, section 4.6:
       // The values of r and s shall be checked to determine if r = 0 or s = 0.
       // If either r = 0 or s = 0, a new value of k shall be generated, and the
@@ -7744,13 +7724,13 @@ var openpgp = (function (exports) {
       while (true) {
           // See Appendix B here: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf
           k = getRandomBigInteger(_1n$8, q); // returns in [1, q-1]
-          r = mod$1(modExp(g, k, p), q); // (g**k mod p) mod q
+          r = mod$3(modExp(g, k, p), q); // (g**k mod p) mod q
           if (r === _0n) {
               continue;
           }
-          const xr = mod$1(x * r, q);
-          t = mod$1(h + xr, q); // H(m) + x*r mod q
-          s = mod$1(modInv(k, q) * t, q); // k**-1 * (H(m) + x*r) mod q
+          const xr = mod$3(x * r, q);
+          t = mod$3(h + xr, q); // H(m) + x*r mod q
+          s = mod$3(modInv(k, q) * t, q); // k**-1 * (H(m) + x*r) mod q
           if (s === _0n) {
               continue;
           }
@@ -7775,7 +7755,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function verify$2(hashAlgo, r, s, hashed, g, p, q, y) {
+  async function verify$5(hashAlgo, r, s, hashed, g, p, q, y) {
       r = uint8ArrayToBigInt(r);
       s = uint8ArrayToBigInt(s);
       p = uint8ArrayToBigInt(p);
@@ -7787,19 +7767,19 @@ var openpgp = (function (exports) {
           util.printDebug('invalid DSA Signature');
           return false;
       }
-      const h = mod$1(uint8ArrayToBigInt(hashed.subarray(0, byteLength(q))), q);
+      const h = mod$3(uint8ArrayToBigInt(hashed.subarray(0, byteLength(q))), q);
       const w = modInv(s, q); // s**-1 mod q
       if (w === _0n$7) {
           util.printDebug('invalid DSA Signature');
           return false;
       }
-      g = mod$1(g, p);
-      y = mod$1(y, p);
-      const u1 = mod$1(h * w, q); // H(m) * w mod q
-      const u2 = mod$1(r * w, q); // r * w mod q
+      g = mod$3(g, p);
+      y = mod$3(y, p);
+      const u1 = mod$3(h * w, q); // H(m) * w mod q
+      const u2 = mod$3(r * w, q); // r * w mod q
       const t1 = modExp(g, u1, p); // g**u1 mod p
       const t2 = modExp(y, u2, p); // y**u2 mod p
-      const v = mod$1(mod$1(t1 * t2, p), q); // (g**u1 * y**u2 mod p) mod q
+      const v = mod$3(mod$3(t1 * t2, p), q); // (g**u1 * y**u2 mod p) mod q
       return v === r;
   }
   /**
@@ -7813,7 +7793,7 @@ var openpgp = (function (exports) {
    * @async
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async function validateParams$2(pBytes, qBytes, gBytes, yBytes, xBytes) {
+  async function validateParams$8(pBytes, qBytes, gBytes, yBytes, xBytes) {
       const p = uint8ArrayToBigInt(pBytes);
       const q = uint8ArrayToBigInt(qBytes);
       const g = uint8ArrayToBigInt(gBytes);
@@ -7825,7 +7805,7 @@ var openpgp = (function (exports) {
       /**
        * Check that subgroup order q divides p-1
        */
-      if (mod$1(p - _1n$8, q) !== _0n$7) {
+      if (mod$3(p - _1n$8, q) !== _0n$7) {
           return false;
       }
       /**
@@ -7857,6 +7837,316 @@ var openpgp = (function (exports) {
           return false;
       }
       return true;
+  }
+
+  /** @access private */
+  async function generate$6(algo) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519: {
+              const { A, k } = await generate$8(enums.publicKey.x25519);
+              return {
+                  eccPublicKey: A,
+                  eccSecretKey: k
+              };
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  async function encaps$1(eccAlgo, eccRecipientPublicKey) {
+      switch (eccAlgo) {
+          case enums.publicKey.mlkem768X25519: {
+              const { ephemeralPublicKey: eccCipherText, sharedSecret: eccKeyShare } = await generateEphemeralEncryptionMaterial(enums.publicKey.x25519, eccRecipientPublicKey);
+              return {
+                  eccCipherText,
+                  eccKeyShare
+              };
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  async function decaps$1(eccAlgo, eccCipherText, eccSecretKey, eccPublicKey) {
+      switch (eccAlgo) {
+          case enums.publicKey.mlkem768X25519: {
+              const eccKeyShare = await recomputeSharedSecret(enums.publicKey.x25519, eccCipherText, eccPublicKey, eccSecretKey);
+              return eccKeyShare;
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  async function validateParams$7(algo, eccPublicKey, eccSecretKey) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519:
+              return validateParams$c(enums.publicKey.x25519, eccPublicKey, eccSecretKey);
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+
+  /** @access private */
+  async function generate$5(algo) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519: {
+              const mlkemSeed = getRandomBytes(64);
+              const { mlkemSecretKey, mlkemPublicKey } = await expandSecretSeed$1(algo, mlkemSeed);
+              return { mlkemSeed, mlkemSecretKey, mlkemPublicKey };
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  /**
+   * Expand ML-KEM secret seed and retrieve the secret and public key material
+   * @param {module:enums.publicKey} algo - Public key algorithm
+   * @param {Uint8Array} seed - secret seed to expand
+   * @returns {Promise<{ mlkemPublicKey: Uint8Array, mlkemSecretKey: Uint8Array }>}
+   * @private
+   */
+  async function expandSecretSeed$1(algo, seed) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519: {
+              const { ml_kem768 } = await Promise.resolve().then(function () { return noble_post_quantum; });
+              const { publicKey: encapsulationKey, secretKey: decapsulationKey } = ml_kem768.keygen(seed);
+              return { mlkemPublicKey: encapsulationKey, mlkemSecretKey: decapsulationKey };
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  async function encaps(algo, mlkemRecipientPublicKey) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519: {
+              const { ml_kem768 } = await Promise.resolve().then(function () { return noble_post_quantum; });
+              const { cipherText: mlkemCipherText, sharedSecret: mlkemKeyShare } = ml_kem768.encapsulate(mlkemRecipientPublicKey);
+              return { mlkemCipherText, mlkemKeyShare };
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  async function decaps(algo, mlkemCipherText, mlkemSecretKey) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519: {
+              const { ml_kem768 } = await Promise.resolve().then(function () { return noble_post_quantum; });
+              const mlkemKeyShare = ml_kem768.decapsulate(mlkemCipherText, mlkemSecretKey);
+              return mlkemKeyShare;
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+  async function validateParams$6(algo, mlkemPublicKey, mlkemSeed) {
+      switch (algo) {
+          case enums.publicKey.mlkem768X25519: {
+              const { mlkemPublicKey: expectedPublicKey } = await expandSecretSeed$1(algo, mlkemSeed);
+              return util.equalsUint8Array(mlkemPublicKey, expectedPublicKey);
+          }
+          default:
+              throw new Error('Unsupported KEM algorithm');
+      }
+  }
+
+  /** @access private */
+  async function generate$4(algo) {
+      const { eccPublicKey, eccSecretKey } = await generate$6(algo);
+      const { mlkemPublicKey, mlkemSeed, mlkemSecretKey } = await generate$5(algo);
+      return { eccPublicKey, eccSecretKey, mlkemPublicKey, mlkemSeed, mlkemSecretKey };
+  }
+  async function encrypt$2(algo, eccPublicKey, mlkemPublicKey, sessionKeyData) {
+      const { eccKeyShare, eccCipherText } = await encaps$1(algo, eccPublicKey);
+      const { mlkemKeyShare, mlkemCipherText } = await encaps(algo, mlkemPublicKey);
+      const kek = await multiKeyCombine(algo, mlkemKeyShare, eccKeyShare, eccCipherText, eccPublicKey);
+      const wrappedKey = await wrap(enums.symmetric.aes256, kek, sessionKeyData); // C
+      return { eccCipherText, mlkemCipherText, wrappedKey };
+  }
+  async function decrypt$2(algo, eccCipherText, mlkemCipherText, eccSecretKey, eccPublicKey, mlkemSecretKey, mlkemPublicKey, encryptedSessionKeyData) {
+      const eccKeyShare = await decaps$1(algo, eccCipherText, eccSecretKey, eccPublicKey);
+      const mlkemKeyShare = await decaps(algo, mlkemCipherText, mlkemSecretKey);
+      const kek = await multiKeyCombine(algo, mlkemKeyShare, eccKeyShare, eccCipherText, eccPublicKey);
+      const sessionKey = await unwrap(enums.symmetric.aes256, kek, encryptedSessionKeyData);
+      return sessionKey;
+  }
+  /**
+   * KEM key combiner
+   * @private
+   */
+  async function multiKeyCombine(algo, mlkemKeyShare, ecdhKeyShare, ecdhCipherText, ecdhPublicKey) {
+      const domSep = util.encodeUTF8('OpenPGPCompositeKDFv1');
+      const encData = util.concatUint8Array([
+          mlkemKeyShare,
+          ecdhKeyShare,
+          ecdhCipherText,
+          ecdhPublicKey,
+          new Uint8Array([algo]),
+          domSep,
+          new Uint8Array([domSep.length])
+      ]);
+      const kek = await computeDigest(enums.hash.sha3_256, encData);
+      return kek;
+  }
+  async function validateParams$5(algo, eccPublicKey, eccSecretKey, mlkemPublicKey, mlkemSeed) {
+      const eccValidationPromise = validateParams$7(algo, eccPublicKey, eccSecretKey);
+      const mlkemValidationPromise = validateParams$6(algo, mlkemPublicKey, mlkemSeed);
+      const valid = await eccValidationPromise && await mlkemValidationPromise;
+      return valid;
+  }
+
+  /** @access private */
+  async function generate$3(algo) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const mldsaSeed = getRandomBytes(32);
+              const { mldsaSecretKey, mldsaPublicKey } = await expandSecretSeed(algo, mldsaSeed);
+              return { mldsaSeed, mldsaSecretKey, mldsaPublicKey };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  /**
+   * Expand ML-DSA secret seed and retrieve the secret and public key material
+   * @param {module:enums.publicKey} algo - Public key algorithm
+   * @param {Uint8Array} seed - secret seed to expand
+   * @returns {Promise<{ mldsaPublicKey: Uint8Array, mldsaSecretKey: Uint8Array }>}
+   * @private
+   */
+  async function expandSecretSeed(algo, seed) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { ml_dsa65 } = await Promise.resolve().then(function () { return noble_post_quantum; });
+              const { secretKey: mldsaSecretKey, publicKey: mldsaPublicKey } = ml_dsa65.keygen(seed);
+              return { mldsaSecretKey, mldsaPublicKey };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function sign$4(algo, mldsaSecretKey, dataDigest) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { ml_dsa65 } = await Promise.resolve().then(function () { return noble_post_quantum; });
+              const mldsaSignature = ml_dsa65.sign(mldsaSecretKey, dataDigest);
+              return { mldsaSignature };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function verify$4(algo, mldsaPublicKey, dataDigest, mldsaSignature) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { ml_dsa65 } = await Promise.resolve().then(function () { return noble_post_quantum; });
+              return ml_dsa65.verify(mldsaPublicKey, dataDigest, mldsaSignature);
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function validateParams$4(algo, mldsaPublicKey, mldsaSeed) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { mldsaPublicKey: expectedPublicKey } = await expandSecretSeed(algo, mldsaSeed);
+              return util.equalsUint8Array(mldsaPublicKey, expectedPublicKey);
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+
+  /** @access private */
+  async function generate$2(algo) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { A, seed } = await generate$9(enums.publicKey.ed25519);
+              return {
+                  eccPublicKey: A,
+                  eccSecretKey: seed
+              };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function sign$3(signatureAlgo, hashAlgo, eccSecretKey, eccPublicKey, dataDigest) {
+      switch (signatureAlgo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { RS: eccSignature } = await sign$8(enums.publicKey.ed25519, hashAlgo, null, eccPublicKey, eccSecretKey, dataDigest);
+              return { eccSignature };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async function verify$3(signatureAlgo, hashAlgo, eccPublicKey, dataDigest, eccSignature) {
+      switch (signatureAlgo) {
+          case enums.publicKey.mldsa65Ed25519:
+              return verify$8(enums.publicKey.ed25519, hashAlgo, { RS: eccSignature }, null, eccPublicKey, dataDigest);
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function validateParams$3(algo, eccPublicKey, eccSecretKey) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519:
+              return validateParams$d(enums.publicKey.ed25519, eccPublicKey, eccSecretKey);
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+
+  /** @access private */
+  async function generate$1(algo) {
+      switch (algo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { eccSecretKey, eccPublicKey } = await generate$2(algo);
+              const { mldsaSeed, mldsaSecretKey, mldsaPublicKey } = await generate$3(algo);
+              return { eccSecretKey, eccPublicKey, mldsaSeed, mldsaSecretKey, mldsaPublicKey };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function sign$2(signatureAlgo, hashAlgo, eccSecretKey, eccPublicKey, mldsaSecretKey, dataDigest) {
+      switch (signatureAlgo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const { eccSignature } = await sign$3(signatureAlgo, hashAlgo, eccSecretKey, eccPublicKey, dataDigest);
+              const { mldsaSignature } = await sign$4(signatureAlgo, mldsaSecretKey, dataDigest);
+              return { eccSignature, mldsaSignature };
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function verify$2(signatureAlgo, hashAlgo, eccPublicKey, mldsaPublicKey, dataDigest, { eccSignature, mldsaSignature }) {
+      switch (signatureAlgo) {
+          case enums.publicKey.mldsa65Ed25519: {
+              const eccVerifiedPromise = verify$3(signatureAlgo, hashAlgo, eccPublicKey, dataDigest, eccSignature);
+              const mldsaVerifiedPromise = verify$4(signatureAlgo, mldsaPublicKey, dataDigest, mldsaSignature);
+              const verified = await eccVerifiedPromise && await mldsaVerifiedPromise;
+              return verified;
+          }
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  function isCompatibleHashAlgo(signatureAlgo, hashAlgo) {
+      // The signature hash algo MUST have digest larger than 256 bits
+      // https://www.rfc-editor.org/rfc/rfc9980.html#section-9.4
+      switch (signatureAlgo) {
+          case enums.publicKey.mldsa65Ed25519:
+              return getHashByteLength(hashAlgo) >= 32;
+          default:
+              throw new Error('Unsupported signature algorithm');
+      }
+  }
+  async function validateParams$2(algo, eccPublicKey, eccSecretKey, mldsaPublicKey, mldsaSeed) {
+      const eccValidationPromise = validateParams$3(algo, eccPublicKey, eccSecretKey);
+      const mldsaValidationPromise = validateParams$4(algo, mldsaPublicKey, mldsaSeed);
+      const valid = await eccValidationPromise && await mldsaValidationPromise;
+      return valid;
   }
 
   // OpenPGP.js - An OpenPGP implementation in javascript
@@ -8060,16 +8350,16 @@ var openpgp = (function (exports) {
           case enums.publicKey.rsaEncrypt:
           case enums.publicKey.rsaEncryptSign: {
               const { n, e } = publicParams;
-              const c = await encrypt$6(data, n, e);
+              const c = await encrypt$7(data, n, e);
               return { c };
           }
           case enums.publicKey.elgamal: {
               const { p, g, y } = publicParams;
-              return encrypt$5(data, p, g, y);
+              return encrypt$6(data, p, g, y);
           }
           case enums.publicKey.ecdh: {
               const { oid, Q, kdfParams } = publicParams;
-              const { publicKey: V, wrappedKey: C } = await encrypt$2(oid, kdfParams, data, Q, fingerprint);
+              const { publicKey: V, wrappedKey: C } = await encrypt$3(oid, kdfParams, data, Q, fingerprint);
               return { V, C: new ECDHSymmetricKey(C) };
           }
           case enums.publicKey.x25519:
@@ -8079,9 +8369,15 @@ var openpgp = (function (exports) {
                   throw new Error('X25519 and X448 keys can only encrypt AES session keys');
               }
               const { A } = publicParams;
-              const { ephemeralPublicKey, wrappedKey } = await encrypt$3(keyAlgo, data, A);
+              const { ephemeralPublicKey, wrappedKey } = await encrypt$4(keyAlgo, data, A);
               const C = ECDHXSymmetricKey.fromObject({ algorithm: symmetricAlgo, wrappedKey });
               return { ephemeralPublicKey, C };
+          }
+          case enums.publicKey.mlkem768X25519: {
+              const { eccPublicKey, mlkemPublicKey } = publicParams;
+              const { eccCipherText, mlkemCipherText, wrappedKey } = await encrypt$2(keyAlgo, eccPublicKey, mlkemPublicKey, data);
+              const C = ECDHXSymmetricKey.fromObject({ algorithm: symmetricAlgo, wrappedKey });
+              return { eccCipherText, mlkemCipherText, C };
           }
           default:
               return [];
@@ -8101,26 +8397,26 @@ var openpgp = (function (exports) {
    * @throws {Error} on sensitive decryption error, unless `randomPayload` is given
    * @async
    */
-  async function publicKeyDecrypt(algo, publicKeyParams, privateKeyParams, sessionKeyParams, fingerprint, randomPayload) {
-      switch (algo) {
+  async function publicKeyDecrypt(keyAlgo, publicKeyParams, privateKeyParams, sessionKeyParams, fingerprint, randomPayload) {
+      switch (keyAlgo) {
           case enums.publicKey.rsaEncryptSign:
           case enums.publicKey.rsaEncrypt: {
               const { c } = sessionKeyParams;
               const { n, e } = publicKeyParams;
               const { d, p, q, u } = privateKeyParams;
-              return decrypt$6(c, n, e, d, p, q, u, randomPayload);
+              return decrypt$7(c, n, e, d, p, q, u, randomPayload);
           }
           case enums.publicKey.elgamal: {
               const { c1, c2 } = sessionKeyParams;
               const p = publicKeyParams.p;
               const x = privateKeyParams.x;
-              return decrypt$5(c1, c2, p, x, randomPayload);
+              return decrypt$6(c1, c2, p, x, randomPayload);
           }
           case enums.publicKey.ecdh: {
               const { oid, Q, kdfParams } = publicKeyParams;
               const { d } = privateKeyParams;
               const { V, C } = sessionKeyParams;
-              return decrypt$2(oid, kdfParams, V, C.data, Q, d, fingerprint);
+              return decrypt$3(oid, kdfParams, V, C.data, Q, d, fingerprint);
           }
           case enums.publicKey.x25519:
           case enums.publicKey.x448: {
@@ -8130,7 +8426,13 @@ var openpgp = (function (exports) {
               if (C.algorithm !== null && !util.isAES(C.algorithm)) {
                   throw new Error('AES session key expected');
               }
-              return decrypt$3(algo, ephemeralPublicKey, C.wrappedKey, A, k);
+              return decrypt$4(keyAlgo, ephemeralPublicKey, C.wrappedKey, A, k);
+          }
+          case enums.publicKey.mlkem768X25519: {
+              const { eccSecretKey, mlkemSecretKey } = privateKeyParams;
+              const { eccPublicKey, mlkemPublicKey } = publicKeyParams;
+              const { eccCipherText, mlkemCipherText, C } = sessionKeyParams;
+              return decrypt$2(keyAlgo, eccCipherText, mlkemCipherText, eccSecretKey, eccPublicKey, mlkemSecretKey, mlkemPublicKey, C.wrappedKey);
           }
           default:
               throw new Error('Unknown public key encryption algorithm.');
@@ -8212,6 +8514,20 @@ var openpgp = (function (exports) {
               read += A.length;
               return { read, publicParams: { A } };
           }
+          case enums.publicKey.mlkem768X25519: {
+              const eccPublicKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.x25519));
+              read += eccPublicKey.length;
+              const mlkemPublicKey = util.readExactSubarray(bytes, read, read + 1184);
+              read += mlkemPublicKey.length;
+              return { read, publicParams: { eccPublicKey, mlkemPublicKey } };
+          }
+          case enums.publicKey.mldsa65Ed25519: {
+              const eccPublicKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.ed25519));
+              read += eccPublicKey.length;
+              const mldsaPublicKey = util.readExactSubarray(bytes, read, read + 1952);
+              read += mldsaPublicKey.length;
+              return { read, publicParams: { eccPublicKey, mldsaPublicKey } };
+          }
           default:
               throw new UnsupportedError('Unknown public key encryption algorithm.');
       }
@@ -8221,9 +8537,9 @@ var openpgp = (function (exports) {
    * @param {module:enums.publicKey} algo - The key algorithm
    * @param {Uint8Array} bytes - The key material to parse
    * @param {Object} publicParams - (ECC only) public params, needed to format some private params
-   * @returns {{ read: Number, privateParams: Object }} Number of read bytes plus the key parameters referenced by name.
+   * @returns {Promise<{ read: Number, privateParams: Object }>} Number of read bytes plus the key parameters referenced by name.
    */
-  function parsePrivateKeyParams(algo, bytes, publicParams) {
+  async function parsePrivateKeyParams(algo, bytes, publicParams) {
       let read = 0;
       switch (algo) {
           case enums.publicKey.rsaEncrypt:
@@ -8277,6 +8593,22 @@ var openpgp = (function (exports) {
               read += k.length;
               return { read, privateParams: { k } };
           }
+          case enums.publicKey.mlkem768X25519: {
+              const eccSecretKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.x25519));
+              read += eccSecretKey.length;
+              const mlkemSeed = util.readExactSubarray(bytes, read, read + 64);
+              read += mlkemSeed.length;
+              const { mlkemSecretKey } = await expandSecretSeed$1(algo, mlkemSeed);
+              return { read, privateParams: { eccSecretKey, mlkemSecretKey, mlkemSeed } };
+          }
+          case enums.publicKey.mldsa65Ed25519: {
+              const eccSecretKey = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.ed25519));
+              read += eccSecretKey.length;
+              const mldsaSeed = util.readExactSubarray(bytes, read, read + 32);
+              read += mldsaSeed.length;
+              const { mldsaSecretKey } = await expandSecretSeed(algo, mldsaSeed);
+              return { read, privateParams: { eccSecretKey, mldsaSecretKey, mldsaSeed } };
+          }
           default:
               throw new UnsupportedError('Unknown public key encryption algorithm.');
       }
@@ -8329,6 +8661,15 @@ var openpgp = (function (exports) {
               C.read(bytes.subarray(read));
               return { ephemeralPublicKey, C };
           }
+          case enums.publicKey.mlkem768X25519: {
+              const eccCipherText = util.readExactSubarray(bytes, read, read + getCurvePayloadSize(enums.publicKey.x25519));
+              read += eccCipherText.length;
+              const mlkemCipherText = util.readExactSubarray(bytes, read, read + 1088);
+              read += mlkemCipherText.length;
+              const C = new ECDHXSymmetricKey();
+              C.read(bytes.subarray(read));
+              return { eccCipherText, mlkemCipherText, C }; // eccCipherText || mlkemCipherText || len(C) || C
+          }
           default:
               throw new UnsupportedError('Unknown public key encryption algorithm.');
       }
@@ -8345,9 +8686,18 @@ var openpgp = (function (exports) {
           enums.publicKey.ed25519,
           enums.publicKey.x25519,
           enums.publicKey.ed448,
-          enums.publicKey.x448
+          enums.publicKey.x448,
+          enums.publicKey.mlkem768X25519,
+          enums.publicKey.mldsa65Ed25519
       ]);
+      const excludedFields = {
+          [enums.publicKey.mlkem768X25519]: new Set(['mlkemSecretKey']), // only `mlkemSeed` is serialized
+          [enums.publicKey.mldsa65Ed25519]: new Set(['mldsaSecretKey']) // only `mldsaSeed` is serialized
+      };
       const orderedParams = Object.keys(params).map(name => {
+          if (excludedFields[algo]?.has(name)) {
+              return new Uint8Array();
+          }
           const param = params[name];
           if (!util.isUint8Array(param))
               return param.write();
@@ -8368,22 +8718,22 @@ var openpgp = (function (exports) {
           case enums.publicKey.rsaEncrypt:
           case enums.publicKey.rsaEncryptSign:
           case enums.publicKey.rsaSign:
-              return generate$4(bits, 65537).then(({ n, e, d, p, q, u }) => ({
+              return generate$a(bits, 65537).then(({ n, e, d, p, q, u }) => ({
                   privateParams: { d, p, q, u },
                   publicParams: { n, e }
               }));
           case enums.publicKey.ecdsa:
-              return generate$1(oid).then(({ oid, Q, secret }) => ({
+              return generate$7(oid).then(({ oid, Q, secret }) => ({
                   privateParams: { d: secret },
                   publicParams: { oid: new OID(oid), Q }
               }));
           case enums.publicKey.eddsaLegacy:
-              return generate$1(oid).then(({ oid, Q, secret }) => ({
+              return generate$7(oid).then(({ oid, Q, secret }) => ({
                   privateParams: { seed: secret },
                   publicParams: { oid: new OID(oid), Q }
               }));
           case enums.publicKey.ecdh:
-              return generate$1(oid).then(({ oid, Q, secret, hash, cipher }) => ({
+              return generate$7(oid).then(({ oid, Q, secret, hash, cipher }) => ({
                   privateParams: { d: secret },
                   publicParams: {
                       oid: new OID(oid),
@@ -8393,15 +8743,25 @@ var openpgp = (function (exports) {
               }));
           case enums.publicKey.ed25519:
           case enums.publicKey.ed448:
-              return generate$3(algo).then(({ A, seed }) => ({
+              return generate$9(algo).then(({ A, seed }) => ({
                   privateParams: { seed },
                   publicParams: { A }
               }));
           case enums.publicKey.x25519:
           case enums.publicKey.x448:
-              return generate$2(algo).then(({ A, k }) => ({
+              return generate$8(algo).then(({ A, k }) => ({
                   privateParams: { k },
                   publicParams: { A }
+              }));
+          case enums.publicKey.mlkem768X25519:
+              return generate$4(algo).then(({ eccSecretKey, eccPublicKey, mlkemSeed, mlkemSecretKey, mlkemPublicKey }) => ({
+                  privateParams: { eccSecretKey, mlkemSeed, mlkemSecretKey },
+                  publicParams: { eccPublicKey, mlkemPublicKey }
+              }));
+          case enums.publicKey.mldsa65Ed25519:
+              return generate$1(algo).then(({ eccSecretKey, eccPublicKey, mldsaSeed, mldsaSecretKey, mldsaPublicKey }) => ({
+                  privateParams: { eccSecretKey, mldsaSeed, mldsaSecretKey },
+                  publicParams: { eccPublicKey, mldsaPublicKey }
               }));
           case enums.publicKey.dsa:
           case enums.publicKey.elgamal:
@@ -8428,17 +8788,17 @@ var openpgp = (function (exports) {
           case enums.publicKey.rsaSign: {
               const { n, e } = publicParams;
               const { d, p, q, u } = privateParams;
-              return validateParams$9(n, e, d, p, q, u);
+              return validateParams$f(n, e, d, p, q, u);
           }
           case enums.publicKey.dsa: {
               const { p, q, g, y } = publicParams;
               const { x } = privateParams;
-              return validateParams$2(p, q, g, y, x);
+              return validateParams$8(p, q, g, y, x);
           }
           case enums.publicKey.elgamal: {
               const { p, g, y } = publicParams;
               const { x } = privateParams;
-              return validateParams$8(p, g, y, x);
+              return validateParams$e(p, g, y, x);
           }
           case enums.publicKey.ecdsa:
           case enums.publicKey.ecdh: {
@@ -8450,19 +8810,29 @@ var openpgp = (function (exports) {
           case enums.publicKey.eddsaLegacy: {
               const { Q, oid } = publicParams;
               const { seed } = privateParams;
-              return validateParams$4(oid, Q, seed);
+              return validateParams$a(oid, Q, seed);
           }
           case enums.publicKey.ed25519:
           case enums.publicKey.ed448: {
               const { A } = publicParams;
               const { seed } = privateParams;
-              return validateParams$7(algo, A, seed);
+              return validateParams$d(algo, A, seed);
           }
           case enums.publicKey.x25519:
           case enums.publicKey.x448: {
               const { A } = publicParams;
               const { k } = privateParams;
-              return validateParams$6(algo, A, k);
+              return validateParams$c(algo, A, k);
+          }
+          case enums.publicKey.mlkem768X25519: {
+              const { eccSecretKey, mlkemSeed } = privateParams;
+              const { eccPublicKey, mlkemPublicKey } = publicParams;
+              return validateParams$5(algo, eccPublicKey, eccSecretKey, mlkemPublicKey, mlkemSeed);
+          }
+          case enums.publicKey.mldsa65Ed25519: {
+              const { eccSecretKey, mldsaSeed } = privateParams;
+              const { eccPublicKey, mldsaPublicKey } = publicParams;
+              return validateParams$2(algo, eccPublicKey, eccSecretKey, mldsaPublicKey, mldsaSeed);
           }
           default:
               throw new Error('Unknown public key algorithm.');
@@ -9567,6 +9937,14 @@ var openpgp = (function (exports) {
               read += RS.length;
               return { read, signatureParams: { RS } };
           }
+          case enums.publicKey.mldsa65Ed25519: {
+              const eccSignatureSize = 2 * getPayloadSize$1(enums.publicKey.ed25519);
+              const eccSignature = util.readExactSubarray(signature, read, read + eccSignatureSize);
+              read += eccSignature.length;
+              const mldsaSignature = util.readExactSubarray(signature, read, read + 3309);
+              read += mldsaSignature.length;
+              return { read, signatureParams: { eccSignature, mldsaSignature } };
+          }
           default:
               throw new UnsupportedError('Unknown signature algorithm.');
       }
@@ -9592,12 +9970,12 @@ var openpgp = (function (exports) {
           case enums.publicKey.rsaSign: {
               const { n, e } = publicParams;
               const s = util.leftPad(signature.s, n.length); // padding needed for webcrypto and node crypto
-              return verify$6(hashAlgo, data, s, n, e, hashed);
+              return verify$9(hashAlgo, data, s, n, e, hashed);
           }
           case enums.publicKey.dsa: {
               const { g, p, q, y } = publicParams;
               const { r, s } = signature; // no need to pad, since we always handle them as BigIntegers
-              return verify$2(hashAlgo, r, s, hashed, g, p, q, y);
+              return verify$5(hashAlgo, r, s, hashed, g, p, q, y);
           }
           case enums.publicKey.ecdsa: {
               const { oid, Q } = publicParams;
@@ -9605,21 +9983,42 @@ var openpgp = (function (exports) {
               // padding needed for webcrypto
               const r = util.leftPad(signature.r, curveSize);
               const s = util.leftPad(signature.s, curveSize);
-              return verify$4(oid, hashAlgo, { r, s }, data, Q, hashed);
+              return verify$7(oid, hashAlgo, { r, s }, data, Q, hashed);
           }
           case enums.publicKey.eddsaLegacy: {
+              if (getHashByteLength(hashAlgo) < getHashByteLength(enums.hash.sha256)) {
+                  // Enforce digest sizes, since the constraint was already present in RFC4880bis:
+                  // see https://tools.ietf.org/id/draft-ietf-openpgp-rfc4880bis-10.html#section-15-7.2
+                  // and https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.3-3
+                  throw new Error('Hash algorithm too weak for EdDSALegacy.');
+              }
               const { oid, Q } = publicParams;
               const curveSize = new CurveWithOID(oid).payloadSize;
               // When dealing little-endian MPI data, we always need to left-pad it, as done with big-endian values:
               // https://www.ietf.org/archive/id/draft-ietf-openpgp-rfc4880bis-10.html#section-3.2-9
               const r = util.leftPad(signature.r, curveSize);
               const s = util.leftPad(signature.s, curveSize);
-              return verify$3(oid, hashAlgo, { r, s }, data, Q, hashed);
+              return verify$6(oid, hashAlgo, { r, s }, data, Q, hashed);
           }
           case enums.publicKey.ed25519:
           case enums.publicKey.ed448: {
+              if (getHashByteLength(hashAlgo) < getHashByteLength(getPreferredHashAlgo$2(algo))) {
+                  // Enforce digest sizes:
+                  // - Ed25519: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.4-4
+                  // - Ed448: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.5-4
+                  throw new Error('Hash algorithm too weak for EdDSA.');
+              }
               const { A } = publicParams;
-              return verify$5(algo, hashAlgo, signature, data, A, hashed);
+              return verify$8(algo, hashAlgo, signature, data, A, hashed);
+          }
+          case enums.publicKey.mldsa65Ed25519: {
+              if (!isCompatibleHashAlgo(algo, hashAlgo)) {
+                  // The signature hash algo MUST have digest larger than 256 bits
+                  // https://www.rfc-editor.org/rfc/rfc9980.html#section-9.4
+                  throw new Error('Unexpected hash algorithm for PQC signature: digest size too short');
+              }
+              const { eccPublicKey, mldsaPublicKey } = publicParams;
+              return verify$2(algo, hashAlgo, eccPublicKey, mldsaPublicKey, hashed, signature);
           }
           default:
               throw new Error('Unknown signature algorithm.');
@@ -9649,31 +10048,53 @@ var openpgp = (function (exports) {
           case enums.publicKey.rsaSign: {
               const { n, e } = publicKeyParams;
               const { d, p, q, u } = privateKeyParams;
-              const s = await sign$6(hashAlgo, data, n, e, d, p, q, u, hashed);
+              const s = await sign$9(hashAlgo, data, n, e, d, p, q, u, hashed);
               return { s };
           }
           case enums.publicKey.dsa: {
               const { g, p, q } = publicKeyParams;
               const { x } = privateKeyParams;
-              return sign$2(hashAlgo, hashed, g, p, q, x);
+              return sign$5(hashAlgo, hashed, g, p, q, x);
           }
           case enums.publicKey.elgamal:
               throw new Error('Signing with Elgamal is not defined in the OpenPGP standard.');
           case enums.publicKey.ecdsa: {
               const { oid, Q } = publicKeyParams;
               const { d } = privateKeyParams;
-              return sign$4(oid, hashAlgo, data, Q, d, hashed);
+              return sign$7(oid, hashAlgo, data, Q, d, hashed);
           }
           case enums.publicKey.eddsaLegacy: {
+              if (getHashByteLength(hashAlgo) < getHashByteLength(enums.hash.sha256)) {
+                  // Enforce digest sizes, since the constraint was already present in RFC4880bis:
+                  // see https://tools.ietf.org/id/draft-ietf-openpgp-rfc4880bis-10.html#section-15-7.2
+                  // and https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.3-3
+                  throw new Error('Hash algorithm too weak for EdDSALegacy.');
+              }
               const { oid, Q } = publicKeyParams;
               const { seed } = privateKeyParams;
-              return sign$3(oid, hashAlgo, data, Q, seed, hashed);
+              return sign$6(oid, hashAlgo, data, Q, seed, hashed);
           }
           case enums.publicKey.ed25519:
           case enums.publicKey.ed448: {
+              if (getHashByteLength(hashAlgo) < getHashByteLength(getPreferredHashAlgo$2(algo))) {
+                  // Enforce digest sizes:
+                  // - Ed25519: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.4-4
+                  // - Ed448: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.5-4
+                  throw new Error('Hash algorithm too weak for EdDSA.');
+              }
               const { A } = publicKeyParams;
               const { seed } = privateKeyParams;
-              return sign$5(algo, hashAlgo, data, A, seed, hashed);
+              return sign$8(algo, hashAlgo, data, A, seed, hashed);
+          }
+          case enums.publicKey.mldsa65Ed25519: {
+              if (!isCompatibleHashAlgo(algo, hashAlgo)) {
+                  // The signature hash algo MUST have digest larger than 256 bits
+                  // https://www.rfc-editor.org/rfc/rfc9980.html#section-9.4
+                  throw new Error('Unexpected hash algorithm for PQC signature: digest size too short');
+              }
+              const { eccPublicKey } = publicKeyParams;
+              const { eccSecretKey, mldsaSecretKey } = privateKeyParams;
+              return sign$2(algo, hashAlgo, eccSecretKey, eccPublicKey, mldsaSecretKey, hashed);
           }
           default:
               throw new Error('Unknown signature algorithm.');
@@ -13403,6 +13824,11 @@ var openpgp = (function (exports) {
   // You should have received a copy of the GNU Lesser General Public
   // License along with this library; if not, write to the Free Software
   // Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+  const algosWithV3CleartextSessionKeyAlgorithm = new Set([
+      enums.publicKey.x25519,
+      enums.publicKey.x448,
+      enums.publicKey.mlkem768X25519
+  ]);
   /**
    * Public-Key Encrypted Session Key Packets (Tag 1)
    *
@@ -13500,7 +13926,7 @@ var openpgp = (function (exports) {
           }
           this.publicKeyAlgorithm = bytes[offset++];
           this.encrypted = parseEncSessionKeyParams(this.publicKeyAlgorithm, bytes.subarray(offset));
-          if (this.publicKeyAlgorithm === enums.publicKey.x25519 || this.publicKeyAlgorithm === enums.publicKey.x448) {
+          if (algosWithV3CleartextSessionKeyAlgorithm.has(this.publicKeyAlgorithm)) {
               if (this.version === 3) {
                   this.sessionKeyAlgorithm = enums.write(enums.symmetric, this.encrypted.C.algorithm);
               }
@@ -13572,7 +13998,7 @@ var openpgp = (function (exports) {
           const { sessionKey, sessionKeyAlgorithm } = decodeSessionKey(this.version, this.publicKeyAlgorithm, decryptedData, randomSessionKey);
           if (this.version === 3) {
               // v3 Montgomery curves have cleartext cipher algo
-              const hasEncryptedAlgo = this.publicKeyAlgorithm !== enums.publicKey.x25519 && this.publicKeyAlgorithm !== enums.publicKey.x448;
+              const hasEncryptedAlgo = !algosWithV3CleartextSessionKeyAlgorithm.has(this.publicKeyAlgorithm);
               this.sessionKeyAlgorithm = hasEncryptedAlgo ? sessionKeyAlgorithm : this.sessionKeyAlgorithm;
               if (sessionKey.length !== getCipherParams(this.sessionKeyAlgorithm).keySize) {
                   throw new Error('Unexpected session key size');
@@ -13595,6 +14021,7 @@ var openpgp = (function (exports) {
               ]);
           case enums.publicKey.x25519:
           case enums.publicKey.x448:
+          case enums.publicKey.mlkem768X25519:
               return sessionKeyData;
           default:
               throw new Error('Unsupported public key algorithm');
@@ -13637,6 +14064,7 @@ var openpgp = (function (exports) {
           }
           case enums.publicKey.x25519:
           case enums.publicKey.x448:
+          case enums.publicKey.mlkem768X25519:
               return {
                   sessionKeyAlgorithm: null,
                   sessionKey: decryptedData
@@ -13969,6 +14397,10 @@ var openpgp = (function (exports) {
                   publicParams.oid && (publicParams.oid.getName() === enums.curve.curve25519Legacy ||
                   publicParams.oid.getName() === enums.curve.ed25519Legacy)) {
                   throw new Error('Legacy curve25519 cannot be used with v6 keys');
+              }
+              // The composite ML-DSA + EdDSA schemes MUST be used only with v6 keys.
+              if (this.version !== 6 && this.algorithm === enums.publicKey.mldsa65Ed25519) {
+                  throw new Error('Unexpected key version: ML-DSA algorithms can only be used with v6 keys');
               }
               this.publicParams = publicParams;
               pos += read;
@@ -14598,7 +15030,7 @@ var openpgp = (function (exports) {
                   }
               }
               try {
-                  const { read, privateParams } = parsePrivateKeyParams(this.algorithm, cleartext, this.publicParams);
+                  const { read, privateParams } = await parsePrivateKeyParams(this.algorithm, cleartext, this.publicParams);
                   if (read < cleartext.length) {
                       throw new Error('Error reading MPIs');
                   }
@@ -14829,7 +15261,7 @@ var openpgp = (function (exports) {
               }
           }
           try {
-              const { privateParams } = parsePrivateKeyParams(this.algorithm, cleartext, this.publicParams);
+              const { privateParams } = await parsePrivateKeyParams(this.algorithm, cleartext, this.publicParams);
               this.privateParams = privateParams;
           }
           catch {
@@ -14876,6 +15308,9 @@ var openpgp = (function (exports) {
           if (this.version === 6 && ((this.algorithm === enums.publicKey.ecdh && curve === enums.curve.curve25519Legacy) ||
               this.algorithm === enums.publicKey.eddsaLegacy)) {
               throw new Error(`Cannot generate v6 keys of type 'ecc' with curve ${curve}. Generate a key of type 'curve25519' instead`);
+          }
+          if (this.version !== 6 && this.algorithm === enums.publicKey.mldsa65Ed25519) {
+              throw new Error(`Cannot generate v${this.version} signing keys of type 'pqc'. Generate a v6 key instead`);
           }
           const { privateParams, publicParams } = await generateParams(this.algorithm, bits, curve);
           this.privateParams = privateParams;
@@ -15412,6 +15847,9 @@ var openpgp = (function (exports) {
           enums.publicKey.ed25519,
           enums.publicKey.ed448
       ]);
+      const pqcAlgos = new Set([
+          enums.publicKey.mldsa65Ed25519
+      ]);
       if (eccAlgos.has(signingKeyPacket.algorithm)) {
           // For ECC, the returned hash algo MUST be at least as strong as `preferredCurveHashAlgo`, see:
           // - ECDSA: https://www.rfc-editor.org/rfc/rfc9580.html#section-5.2.3.2-5
@@ -15432,6 +15870,22 @@ var openpgp = (function (exports) {
               return getHashByteLength(strongestSupportedAlgo) >= getHashByteLength(preferredCurveAlgo) ?
                   strongestSupportedAlgo :
                   preferredCurveAlgo;
+          }
+      }
+      else if (pqcAlgos.has(signingKeyPacket.algorithm)) {
+          // For PQC, the returned hash algo MUST be at least 256 bit long, see:
+          // https://www.rfc-editor.org/rfc/rfc9980.html#section-9.4 .
+          // Hence, we return the `preferredHashAlgo` as long as it's supported and long enough;
+          // Otherwise, we look at the strongest supported algo, and ultimately fallback the default algo (SHA-256).
+          const preferredSenderAlgoIsSupported = isSupportedHashAlgo(preferredSenderAlgo) && isCompatibleHashAlgo(signingKeyPacket.algorithm, preferredSenderAlgo);
+          if (preferredSenderAlgoIsSupported) {
+              return preferredSenderAlgo;
+          }
+          else {
+              const strongestSupportedAlgo = getStrongestSupportedHashAlgo();
+              return isCompatibleHashAlgo(signingKeyPacket.algorithm, strongestSupportedAlgo) ?
+                  strongestSupportedAlgo :
+                  defaultAlgo;
           }
       }
       // `preferredSenderAlgo` may be weaker than the default, but we do not guard against this,
@@ -15627,6 +16081,14 @@ var openpgp = (function (exports) {
       options.date = options.date || subkeyDefaults.date;
       options.sign = options.sign || false;
       switch (options.type) {
+          case 'pqc':
+              if (options.sign) {
+                  options.algorithm = enums.publicKey.mldsa65Ed25519;
+              }
+              else {
+                  options.algorithm = enums.publicKey.mlkem768X25519;
+              }
+              break;
           case 'ecc': // NB: this case also handles legacy eddsa and x25519 keys, based on `options.curve`
               try {
                   options.curve = enums.write(enums.curve, options.curve);
@@ -15668,6 +16130,7 @@ var openpgp = (function (exports) {
           case enums.publicKey.eddsaLegacy:
           case enums.publicKey.ed25519:
           case enums.publicKey.ed448:
+          case enums.publicKey.mldsa65Ed25519:
               if (!signature.keyFlags && !config.allowMissingKeyFlags) {
                   throw new Error('None of the key flags is set: consider passing `config.allowMissingKeyFlags`');
               }
@@ -15685,6 +16148,7 @@ var openpgp = (function (exports) {
           case enums.publicKey.ecdh:
           case enums.publicKey.x25519:
           case enums.publicKey.x448:
+          case enums.publicKey.mlkem768X25519:
               if (!signature.keyFlags && !config.allowMissingKeyFlags) {
                   throw new Error('None of the key flags is set: consider passing `config.allowMissingKeyFlags`');
               }
@@ -15705,7 +16169,8 @@ var openpgp = (function (exports) {
           case enums.publicKey.elgamal:
           case enums.publicKey.ecdh:
           case enums.publicKey.x25519:
-          case enums.publicKey.x448: {
+          case enums.publicKey.x448:
+          case enums.publicKey.mlkem768X25519: {
               const isValidSigningKeyPacket = !signature.keyFlags || (signature.keyFlags[0] & enums.keyFlags.signData) !== 0;
               if (isValidSigningKeyPacket && config.allowInsecureDecryptionWithSigningKeys) {
                   // This is only relevant for RSA keys, all other signing algorithms cannot decrypt
@@ -17195,6 +17660,8 @@ var openpgp = (function (exports) {
               return 'curve25519';
           case enums.publicKey.ed448:
               return 'curve448';
+          case enums.publicKey.mldsa65Ed25519:
+              return 'pqc';
           default:
               throw new Error('Unsupported algorithm');
       }
@@ -18704,13 +19171,14 @@ var openpgp = (function (exports) {
   //                  //
   //////////////////////
   /**
-   * Generates a new OpenPGP key pair. Supports RSA and ECC keys, as well as the newer Curve448 and Curve25519 keys.
+   * Generates a new OpenPGP key pair. Supports RSA and ECC keys, as well as the newer Curve25519, Curve448 and PQC keys.
    * By default, primary and subkeys will be of same type.
    * The generated primary key will have signing capabilities. By default, one subkey with encryption capabilities is also generated.
    * @param {Object} options
    * @param {Object|Array<Object>} options.userIDs - User IDs as objects: `{ name: 'Jo Doe', email: 'info@jo.com' }`
-   * @param {'ecc'|'rsa'|'curve448'|'curve25519'} [options.type='ecc'] - The primary key algorithm type: ECC (default for v4 keys), RSA, Curve448 or Curve25519 (new format, default for v6 keys).
-   *                                                                     Note: Curve448 and Curve25519 (new format) are not widely supported yet.
+   * @param {'rsa'|'ecc'|'curve25519'|'curve448'|'pqc'} [options.type='ecc'] - The key algorithm type: RSA, ECC (default for v4 keys), Curve25519 (new format, default for v6 keys), Curve448 or PQC.
+   *                                                                           When PQC is selected, an ML-DSA-65+Ed25519 & ML-KEM-768+X25519 key is generated.
+   *                                                                           Note: Curve25519 (new format), Curve448 and PQC are not widely supported yet.
    * @param {String} [options.passphrase=(not protected)] - The passphrase used to encrypt the generated private key. If omitted or empty, the key won't be encrypted.
    * @param {Number} [options.rsaBits=4096] - Number of bits for RSA keys
    * @param {String} [options.curve='curve25519Legacy'] - Elliptic curve for ECC keys:
@@ -19657,7 +20125,7 @@ var openpgp = (function (exports) {
   }
   const wrapConstructor = createHasher;
   /** Cryptographically secure PRNG. Uses internal OS-level `crypto.getRandomValues`. */
-  function randomBytes(bytesLength = 32) {
+  function randomBytes$1(bytesLength = 32) {
       if (crypto$2 && typeof crypto$2.getRandomValues === 'function') {
           return crypto$2.getRandomValues(new Uint8Array(bytesLength));
       }
@@ -19730,7 +20198,7 @@ var openpgp = (function (exports) {
    * @param expectedLength optional, will compare to result array's length
    * @returns
    */
-  function ensureBytes(title, hex, expectedLength) {
+  function ensureBytes$1(title, hex, expectedLength) {
       let res;
       if (typeof hex === 'string') {
           try {
@@ -19923,7 +20391,7 @@ var openpgp = (function (exports) {
   // prettier-ignore
   const _8n$1 = /* @__PURE__ */ BigInt(8), _9n = /* @__PURE__ */ BigInt(9), _16n = /* @__PURE__ */ BigInt(16);
   // Calculates a modulo b
-  function mod(a, b) {
+  function mod$2(a, b) {
       const result = a % b;
       return result >= _0n$5 ? result : b + result;
   }
@@ -19946,7 +20414,7 @@ var openpgp = (function (exports) {
       if (modulo <= _0n$5)
           throw new Error('invert: expected positive modulus, got ' + modulo);
       // Fermat's little theorem "CT-like" version inv(n) = n^(m-2) mod m is 30x slower.
-      let a = mod(number, modulo);
+      let a = mod$2(number, modulo);
       let b = modulo;
       // prettier-ignore
       let x = _0n$5, u = _1n$6;
@@ -19961,7 +20429,7 @@ var openpgp = (function (exports) {
       const gcd = b;
       if (gcd !== _1n$6)
           throw new Error('invert: does not exist');
-      return mod(x, modulo);
+      return mod$2(x, modulo);
   }
   function assertIsSquare(Fp, root, n) {
       if (!Fp.eql(Fp.sqr(root), n))
@@ -20267,7 +20735,7 @@ var openpgp = (function (exports) {
           ZERO: _0n$5,
           ONE: _1n$6,
           allowedLengths: allowedLengths,
-          create: (num) => mod(num, ORDER),
+          create: (num) => mod$2(num, ORDER),
           isValid: (num) => {
               if (typeof num !== 'bigint')
                   throw new Error('invalid field element: expected bigint, got ' + typeof num);
@@ -20277,14 +20745,14 @@ var openpgp = (function (exports) {
           // is valid and invertible
           isValidNot0: (num) => !f.is0(num) && f.isValid(num),
           isOdd: (num) => (num & _1n$6) === _1n$6,
-          neg: (num) => mod(-num, ORDER),
+          neg: (num) => mod$2(-num, ORDER),
           eql: (lhs, rhs) => lhs === rhs,
-          sqr: (num) => mod(num * num, ORDER),
-          add: (lhs, rhs) => mod(lhs + rhs, ORDER),
-          sub: (lhs, rhs) => mod(lhs - rhs, ORDER),
-          mul: (lhs, rhs) => mod(lhs * rhs, ORDER),
+          sqr: (num) => mod$2(num * num, ORDER),
+          add: (lhs, rhs) => mod$2(lhs + rhs, ORDER),
+          sub: (lhs, rhs) => mod$2(lhs - rhs, ORDER),
+          mul: (lhs, rhs) => mod$2(lhs * rhs, ORDER),
           pow: (num, power) => FpPow(f, num, power),
-          div: (lhs, rhs) => mod(lhs * invert(rhs, ORDER), ORDER),
+          div: (lhs, rhs) => mod$2(lhs * invert(rhs, ORDER), ORDER),
           // Same as above, but doesn't normalize
           sqrN: (num) => num * num,
           addN: (lhs, rhs) => lhs + rhs,
@@ -20312,7 +20780,7 @@ var openpgp = (function (exports) {
                   throw new Error('Field.fromBytes: expected ' + BYTES + ' bytes, got ' + bytes.length);
               let scalar = isLE ? bytesToNumberLE(bytes) : bytesToNumberBE(bytes);
               if (modFromBytes)
-                  scalar = mod(scalar, ORDER);
+                  scalar = mod$2(scalar, ORDER);
               if (!skipValidation)
                   if (!f.isValid(scalar))
                       throw new Error('invalid field element: outside of range 0..ORDER');
@@ -20373,7 +20841,7 @@ var openpgp = (function (exports) {
           throw new Error('expected ' + minLen + '-1024 bytes of input, got ' + len);
       const num = isLE ? bytesToNumberLE(key) : bytesToNumberBE(key);
       // `mod(x, 11)` can sometimes produce 0. `mod(x, 10) + 1` is the same, but no 0
-      const reduced = mod(num, fieldOrder - _1n$6) + _1n$6;
+      const reduced = mod$2(num, fieldOrder - _1n$6) + _1n$6;
       return isLE ? numberToBytesLE(reduced, fieldLen) : numberToBytesBE(reduced, fieldLen);
   }
 
@@ -20872,6 +21340,64 @@ var openpgp = (function (exports) {
       }
   }
   /**
+   * Truncated SHA512/256 and SHA512/224.
+   * SHA512_IV is XORed with 0xa5a5a5a5a5a5a5a5, then used as "intermediary" IV of SHA512/t.
+   * Then t hashes string to produce result IV.
+   * See `test/misc/sha2-gen-iv.js`.
+   */
+  /** SHA512/224 IV */
+  const T224_IV = /* @__PURE__ */ Uint32Array.from([
+      0x8c3d37c8, 0x19544da2, 0x73e19966, 0x89dcd4d6, 0x1dfab7ae, 0x32ff9c82, 0x679dd514, 0x582f9fcf,
+      0x0f6d2b69, 0x7bd44da8, 0x77e36f73, 0x04c48942, 0x3f9d85a8, 0x6a1d36c8, 0x1112e6ad, 0x91d692a1,
+  ]);
+  /** SHA512/256 IV */
+  const T256_IV = /* @__PURE__ */ Uint32Array.from([
+      0x22312194, 0xfc2bf72c, 0x9f555fa3, 0xc84c64c2, 0x2393b86b, 0x6f53b151, 0x96387719, 0x5940eabd,
+      0x96283ee2, 0xa88effe3, 0xbe5e1e25, 0x53863992, 0x2b0199fc, 0x2c85b8aa, 0x0eb72ddc, 0x81c52ca2,
+  ]);
+  class SHA512_224 extends SHA512 {
+      constructor() {
+          super(28);
+          this.Ah = T224_IV[0] | 0;
+          this.Al = T224_IV[1] | 0;
+          this.Bh = T224_IV[2] | 0;
+          this.Bl = T224_IV[3] | 0;
+          this.Ch = T224_IV[4] | 0;
+          this.Cl = T224_IV[5] | 0;
+          this.Dh = T224_IV[6] | 0;
+          this.Dl = T224_IV[7] | 0;
+          this.Eh = T224_IV[8] | 0;
+          this.El = T224_IV[9] | 0;
+          this.Fh = T224_IV[10] | 0;
+          this.Fl = T224_IV[11] | 0;
+          this.Gh = T224_IV[12] | 0;
+          this.Gl = T224_IV[13] | 0;
+          this.Hh = T224_IV[14] | 0;
+          this.Hl = T224_IV[15] | 0;
+      }
+  }
+  class SHA512_256 extends SHA512 {
+      constructor() {
+          super(32);
+          this.Ah = T256_IV[0] | 0;
+          this.Al = T256_IV[1] | 0;
+          this.Bh = T256_IV[2] | 0;
+          this.Bl = T256_IV[3] | 0;
+          this.Ch = T256_IV[4] | 0;
+          this.Cl = T256_IV[5] | 0;
+          this.Dh = T256_IV[6] | 0;
+          this.Dl = T256_IV[7] | 0;
+          this.Eh = T256_IV[8] | 0;
+          this.El = T256_IV[9] | 0;
+          this.Fh = T256_IV[10] | 0;
+          this.Fl = T256_IV[11] | 0;
+          this.Gh = T256_IV[12] | 0;
+          this.Gl = T256_IV[13] | 0;
+          this.Hh = T256_IV[14] | 0;
+          this.Hl = T256_IV[15] | 0;
+      }
+  }
+  /**
    * SHA2-256 hash function from RFC 4634.
    *
    * It is the fastest JS hash, even faster than Blake3.
@@ -20885,6 +21411,16 @@ var openpgp = (function (exports) {
   const sha512$1 = /* @__PURE__ */ createHasher(() => new SHA512());
   /** SHA2-384 hash function from RFC 4634. */
   const sha384$1 = /* @__PURE__ */ createHasher(() => new SHA384());
+  /**
+   * SHA2-512/256 "truncated" hash function, with improved resistance to length extension attacks.
+   * See the paper on [truncated SHA512](https://eprint.iacr.org/2010/548.pdf).
+   */
+  const sha512_256 = /* @__PURE__ */ createHasher(() => new SHA512_256());
+  /**
+   * SHA2-512/224 "truncated" hash function, with improved resistance to length extension attacks.
+   * See the paper on [truncated SHA512](https://eprint.iacr.org/2010/548.pdf).
+   */
+  const sha512_224 = /* @__PURE__ */ createHasher(() => new SHA512_224());
 
   /**
    * HMAC: RFC2104 message authentication code.
@@ -21507,7 +22043,7 @@ var openpgp = (function (exports) {
       toSig(hex) {
           // parse DER signature
           const { Err: E, _int: int, _tlv: tlv } = DER;
-          const data = ensureBytes('signature', hex);
+          const data = ensureBytes$1('signature', hex);
           const { v: seqBytes, l: seqLeftBytes } = tlv.decode(0x30, data);
           if (seqLeftBytes.length)
               throw new E('invalid signature: left bytes after parsing');
@@ -21535,7 +22071,7 @@ var openpgp = (function (exports) {
           num = key;
       }
       else {
-          let bytes = ensureBytes('private key', key);
+          let bytes = ensureBytes$1('private key', key);
           try {
               num = Fn.fromBytes(bytes);
           }
@@ -21767,7 +22303,7 @@ var openpgp = (function (exports) {
               return P;
           }
           static fromHex(hex) {
-              return Point.fromBytes(ensureBytes('pointHex', hex));
+              return Point.fromBytes(ensureBytes$1('pointHex', hex));
           }
           get x() {
               return this.toAffine().x;
@@ -22072,7 +22608,7 @@ var openpgp = (function (exports) {
    */
   function ecdh(Point, ecdhOpts = {}) {
       const { Fn } = Point;
-      const randomBytes_ = ecdhOpts.randomBytes || randomBytes;
+      const randomBytes_ = ecdhOpts.randomBytes || randomBytes$1;
       const lengths = Object.assign(getWLengths(Point.Fp, Fn), { seed: getMinHashLength(Fn.ORDER) });
       function isValidSecretKey(secretKey) {
           try {
@@ -22126,7 +22662,7 @@ var openpgp = (function (exports) {
           const { secretKey, publicKey, publicKeyUncompressed } = lengths;
           if (Fn.allowedLengths || secretKey === publicKey)
               return undefined;
-          const l = ensureBytes('key', item).length;
+          const l = ensureBytes$1('key', item).length;
           return l === publicKey || l === publicKeyUncompressed;
       }
       /**
@@ -22185,7 +22721,7 @@ var openpgp = (function (exports) {
           bits2int: 'function',
           bits2int_modN: 'function',
       });
-      const randomBytes$1 = ecdsaOpts.randomBytes || randomBytes;
+      const randomBytes = ecdsaOpts.randomBytes || randomBytes$1;
       const hmac$1 = ecdsaOpts.hmac ||
           ((key, ...msgs) => hmac(hash, key, concatBytes(...msgs)));
       const { Fp, Fn } = Point;
@@ -22269,7 +22805,7 @@ var openpgp = (function (exports) {
               const x = Fp.toBytes(radj);
               const R = Point.fromBytes(concatBytes(pprefix((rec & 1) === 0), x));
               const ir = Fn.inv(radj); // r^-1
-              const h = bits2int_modN(ensureBytes('msgHash', messageHash)); // Truncate hash
+              const h = bits2int_modN(ensureBytes$1('msgHash', messageHash)); // Truncate hash
               const u1 = Fn.create(-h * ir); // -hr^-1
               const u2 = Fn.create(s * ir); // sr^-1
               // (sr^-1)R-(hr^-1)G = -(hr^-1)G + (sr^-1). unsafe is fine: there is no private data.
@@ -22302,10 +22838,10 @@ var openpgp = (function (exports) {
           // TODO: remove
           assertValidity() { }
           static fromCompact(hex) {
-              return Signature.fromBytes(ensureBytes('sig', hex), 'compact');
+              return Signature.fromBytes(ensureBytes$1('sig', hex), 'compact');
           }
           static fromDER(hex) {
-              return Signature.fromBytes(ensureBytes('sig', hex), 'der');
+              return Signature.fromBytes(ensureBytes$1('sig', hex), 'der');
           }
           normalizeS() {
               return this.hasHighS() ? new Signature(this.r, Fn.neg(this.s), this.recovery) : this;
@@ -22377,8 +22913,8 @@ var openpgp = (function (exports) {
           if (extraEntropy != null && extraEntropy !== false) {
               // K = HMAC_K(V || 0x00 || int2octets(x) || bits2octets(h1) || k')
               // gen random bytes OR pass as-is
-              const e = extraEntropy === true ? randomBytes$1(lengths.secretKey) : extraEntropy;
-              seedArgs.push(ensureBytes('extraEntropy', e)); // check for being bytes
+              const e = extraEntropy === true ? randomBytes(lengths.secretKey) : extraEntropy;
+              seedArgs.push(ensureBytes$1('extraEntropy', e)); // check for being bytes
           }
           const seed = concatBytes(...seedArgs); // Step D of RFC6979 3.2
           const m = h1int; // NOTE: no need to call bits2int second time here, it is inside truncateHash!
@@ -22426,7 +22962,7 @@ var openpgp = (function (exports) {
        * ```
        */
       function sign(message, secretKey, opts = {}) {
-          message = ensureBytes('message', message);
+          message = ensureBytes$1('message', message);
           const { seed, k2sig } = prepSig(message, secretKey, opts); // Steps A, D of RFC6979 3.2.
           const drbg = createHmacDrbg(hash.outputLen, Fn.BYTES, hmac$1);
           const sig = drbg(seed, k2sig); // Steps B, C, D, E, F, G
@@ -22448,7 +22984,7 @@ var openpgp = (function (exports) {
           }
           else if (isHex) {
               try {
-                  sig = Signature.fromBytes(ensureBytes('sig', sg), 'der');
+                  sig = Signature.fromBytes(ensureBytes$1('sig', sg), 'der');
               }
               catch (derError) {
                   if (!(derError instanceof DER.Err))
@@ -22456,7 +22992,7 @@ var openpgp = (function (exports) {
               }
               if (!sig) {
                   try {
-                      sig = Signature.fromBytes(ensureBytes('sig', sg), 'compact');
+                      sig = Signature.fromBytes(ensureBytes$1('sig', sg), 'compact');
                   }
                   catch (error) {
                       return false;
@@ -22482,13 +23018,13 @@ var openpgp = (function (exports) {
        */
       function verify(signature, message, publicKey, opts = {}) {
           const { lowS, prehash, format } = validateSigOpts(opts, defaultSigOpts);
-          publicKey = ensureBytes('publicKey', publicKey);
-          message = validateMsgAndHash(ensureBytes('message', message), prehash);
+          publicKey = ensureBytes$1('publicKey', publicKey);
+          message = validateMsgAndHash(ensureBytes$1('message', message), prehash);
           if ('strict' in opts)
               throw new Error('options.strict was renamed to lowS');
           const sig = format === undefined
               ? tryParsingSig(signature)
-              : Signature.fromBytes(ensureBytes('sig', signature), format);
+              : Signature.fromBytes(ensureBytes$1('sig', signature), format);
           if (sig === false)
               return false;
           try {
@@ -22899,11 +23435,17 @@ var openpgp = (function (exports) {
       }
   }
   const gen = (suffix, blockLen, outputLen) => createHasher(() => new Keccak(blockLen, suffix, outputLen));
+  /** SHA3-224 hash function. */
+  const sha3_224 = /* @__PURE__ */ (() => gen(0x06, 144, 224 / 8))();
   /** SHA3-256 hash function. Different from keccak-256. */
   const sha3_256 = /* @__PURE__ */ (() => gen(0x06, 136, 256 / 8))();
+  /** SHA3-384 hash function. */
+  const sha3_384 = /* @__PURE__ */ (() => gen(0x06, 104, 384 / 8))();
   /** SHA3-512 hash function. */
   const sha3_512 = /* @__PURE__ */ (() => gen(0x06, 72, 512 / 8))();
   const genShake = (suffix, blockLen, outputLen) => createXOFer((opts = {}) => new Keccak(blockLen, suffix, opts.dkLen === undefined ? outputLen : opts.dkLen, true));
+  /** SHAKE128 XOF with 128-bit security. */
+  const shake128 = /* @__PURE__ */ (() => genShake(0x1f, 168, 128 / 8))();
   /** SHAKE256 XOF with 256-bit security. */
   const shake256 = /* @__PURE__ */ (() => genShake(0x1f, 136, 256 / 8))();
 
@@ -23057,7 +23599,7 @@ var openpgp = (function (exports) {
               return Point.fromAffine({ x, y });
           }
           static fromHex(bytes, zip215 = false) {
-              return Point.fromBytes(ensureBytes('point', bytes), zip215);
+              return Point.fromBytes(ensureBytes$1('point', bytes), zip215);
           }
           get x() {
               return this.toAffine().x;
@@ -23252,7 +23794,7 @@ var openpgp = (function (exports) {
       });
       const { prehash } = eddsaOpts;
       const { BASE, Fp, Fn } = Point;
-      const randomBytes$1 = eddsaOpts.randomBytes || randomBytes;
+      const randomBytes = eddsaOpts.randomBytes || randomBytes$1;
       const adjustScalarBytes = eddsaOpts.adjustScalarBytes || ((bytes) => bytes);
       const domain = eddsaOpts.domain ||
           ((data, ctx, phflag) => {
@@ -23268,10 +23810,10 @@ var openpgp = (function (exports) {
       // Get the hashed private scalar per RFC8032 5.1.5
       function getPrivateScalar(key) {
           const len = lengths.secretKey;
-          key = ensureBytes('private key', key, len);
+          key = ensureBytes$1('private key', key, len);
           // Hash private key with curve's hash function to produce uniformingly random input
           // Check byte lengths: ensure(64, h(ensure(32, key)))
-          const hashed = ensureBytes('hashed private key', cHash(key), 2 * len);
+          const hashed = ensureBytes$1('hashed private key', cHash(key), 2 * len);
           const head = adjustScalarBytes(hashed.slice(0, len)); // clear first half bits, produce FE
           const prefix = hashed.slice(len, 2 * len); // second half is called key prefix (5.1.6)
           const scalar = modN_LE(head); // The actual private scalar
@@ -23291,11 +23833,11 @@ var openpgp = (function (exports) {
       // int('LE', SHA512(dom2(F, C) || msgs)) mod N
       function hashDomainToScalar(context = Uint8Array.of(), ...msgs) {
           const msg = concatBytes(...msgs);
-          return modN_LE(cHash(domain(msg, ensureBytes('context', context), !!prehash)));
+          return modN_LE(cHash(domain(msg, ensureBytes$1('context', context), !!prehash)));
       }
       /** Signs message with privateKey. RFC8032 5.1.6 */
       function sign(msg, secretKey, options = {}) {
-          msg = ensureBytes('message', msg);
+          msg = ensureBytes$1('message', msg);
           if (prehash)
               msg = prehash(msg); // for ed25519ph etc.
           const { prefix, scalar, pointBytes } = getExtendedPublicKey(secretKey);
@@ -23317,9 +23859,9 @@ var openpgp = (function (exports) {
       function verify(sig, msg, publicKey, options = verifyOpts) {
           const { context, zip215 } = options;
           const len = lengths.signature;
-          sig = ensureBytes('signature', sig, len);
-          msg = ensureBytes('message', msg);
-          publicKey = ensureBytes('publicKey', publicKey, lengths.publicKey);
+          sig = ensureBytes$1('signature', sig, len);
+          msg = ensureBytes$1('message', msg);
+          publicKey = ensureBytes$1('publicKey', publicKey, lengths.publicKey);
           if (zip215 !== undefined)
               _abool2(zip215, 'zip215');
           if (prehash)
@@ -23354,7 +23896,7 @@ var openpgp = (function (exports) {
           signature: 2 * _size,
           seed: _size,
       };
-      function randomSecretKey(seed = randomBytes$1(lengths.seed)) {
+      function randomSecretKey(seed = randomBytes(lengths.seed)) {
           return _abytes2(seed, lengths.seed, 'seed');
       }
       function keygen(seed) {
@@ -23481,7 +24023,7 @@ var openpgp = (function (exports) {
       const is25519 = type === 'x25519';
       if (!is25519 && type !== 'x448')
           throw new Error('invalid type');
-      const randomBytes_ = rand || randomBytes;
+      const randomBytes_ = rand || randomBytes$1;
       const montgomeryBits = is25519 ? 255 : 448;
       const fieldLen = is25519 ? 32 : 56;
       const Gu = is25519 ? BigInt(9) : BigInt(5);
@@ -23498,13 +24040,13 @@ var openpgp = (function (exports) {
           ? BigInt(8) * _2n$2 ** BigInt(251) - _1n$1
           : BigInt(4) * _2n$2 ** BigInt(445) - _1n$1;
       const maxScalar = minScalar + maxAdded + _1n$1; // (inclusive)
-      const modP = (n) => mod(n, P);
+      const modP = (n) => mod$2(n, P);
       const GuBytes = encodeU(Gu);
       function encodeU(u) {
           return numberToBytesLE(modP(u), fieldLen);
       }
       function decodeU(u) {
-          const _u = ensureBytes('u coordinate', u, fieldLen);
+          const _u = ensureBytes$1('u coordinate', u, fieldLen);
           // RFC: When receiving such an array, implementations of X25519
           // (but not X448) MUST mask the most significant bit in the final byte.
           if (is25519)
@@ -23516,7 +24058,7 @@ var openpgp = (function (exports) {
           return modP(bytesToNumberLE(_u));
       }
       function decodeScalar(scalar) {
-          return bytesToNumberLE(adjustScalarBytes(ensureBytes('scalar', scalar, fieldLen)));
+          return bytesToNumberLE(adjustScalarBytes(ensureBytes$1('scalar', scalar, fieldLen)));
       }
       function scalarMult(scalar, u) {
           const pu = montgomeryLadder(decodeU(u), decodeScalar(scalar));
@@ -23688,16 +24230,16 @@ var openpgp = (function (exports) {
       // following trick, to use a single modular powering for both the
       // inversion of v and the square root:
       // x = (u/v)^((p+1)/4)   = u³v(u⁵v³)^((p-3)/4)   (mod p)
-      const u2v = mod(u * u * v, P); // u²v
-      const u3v = mod(u2v * u, P); // u³v
-      const u5v3 = mod(u3v * u2v * v, P); // u⁵v³
+      const u2v = mod$2(u * u * v, P); // u²v
+      const u3v = mod$2(u2v * u, P); // u³v
+      const u5v3 = mod$2(u3v * u2v * v, P); // u⁵v³
       const root = ed448_pow_Pminus3div4(u5v3);
-      const x = mod(u3v * root, P);
+      const x = mod$2(u3v * root, P);
       // Verify that root is exists
-      const x2 = mod(x * x, P); // x²
+      const x2 = mod$2(x * x, P); // x²
       // If vx² = u, the recovered x-coordinate is x.  Otherwise, no
       // square root exists, and the decoding fails.
-      return { isValid: mod(x2 * v, P) === u, value: x };
+      return { isValid: mod$2(x2 * v, P) === u, value: x };
   }
   // Finite field 2n**448n - 2n**224n - 1n
   // The value fits in 448 bits, but we use 456-bit (57-byte) elements because of bitflags.
@@ -23752,7 +24294,7 @@ var openpgp = (function (exports) {
           powPminus2: (x) => {
               const Pminus3div4 = ed448_pow_Pminus3div4(x);
               const Pminus3 = pow2(Pminus3div4, _2n$1, P);
-              return mod(Pminus3 * x, P); // Pminus3 * x = Pminus2
+              return mod$2(Pminus3 * x, P); // Pminus3 * x = Pminus2
           },
           adjustScalarBytes,
       });
@@ -24280,7 +24822,7 @@ var openpgp = (function (exports) {
   var gf0 = gf(),
       gf1 = gf([1]),
       _121665 = gf([0xdb41, 1]),
-      D = gf([0x78a3, 0x1359, 0x4dca, 0x75eb, 0xd8ab, 0x4141, 0x0a4d, 0x0070, 0xe898, 0x7779, 0x4079, 0x8cc7, 0xfe73, 0x2b6f, 0x6cee, 0x5203]),
+      D$1 = gf([0x78a3, 0x1359, 0x4dca, 0x75eb, 0xd8ab, 0x4141, 0x0a4d, 0x0070, 0xe898, 0x7779, 0x4079, 0x8cc7, 0xfe73, 0x2b6f, 0x6cee, 0x5203]),
       D2 = gf([0xf159, 0x26b2, 0x9b94, 0xebd6, 0xb156, 0x8283, 0x149a, 0x00e0, 0xd130, 0xeef3, 0x80f2, 0x198e, 0xfce7, 0x56df, 0xd9dc, 0x2406]),
       X = gf([0xd51a, 0x8f25, 0x2d60, 0xc956, 0xa7b2, 0x9525, 0xc760, 0x692c, 0xdc5c, 0xfdd6, 0xe231, 0xc0a4, 0x53fe, 0xcd6e, 0x36d3, 0x2169]),
       Y = gf([0x6658, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666]),
@@ -25447,7 +25989,7 @@ var openpgp = (function (exports) {
     set25519(r[2], gf1);
     unpack25519(r[1], p);
     S(num, r[1]);
-    M(den, num, D);
+    M(den, num, D$1);
     Z(num, num, r[2]);
     A(den, r[2], den);
 
@@ -27252,6 +27794,1078 @@ var openpgp = (function (exports) {
   var legacy_ciphers = /*#__PURE__*/Object.freeze({
     __proto__: null,
     legacyCiphers: legacyCiphers
+  });
+
+  /**
+   * Utilities for hex, bytearray and number handling.
+   * @module
+   */
+  /*! noble-post-quantum - MIT License (c) 2024 Paul Miller (paulmillr.com) */
+  const ensureBytes = abytes;
+  const randomBytes = randomBytes$1;
+  // Compares 2 u8a-s in kinda constant time
+  function equalBytes(a, b) {
+      if (a.length !== b.length)
+          return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++)
+          diff |= a[i] ^ b[i];
+      return diff === 0;
+  }
+  function splitCoder(...lengths) {
+      const getLength = (c) => (typeof c === 'number' ? c : c.bytesLen);
+      const bytesLen = lengths.reduce((sum, a) => sum + getLength(a), 0);
+      return {
+          bytesLen,
+          encode: (bufs) => {
+              const res = new Uint8Array(bytesLen);
+              for (let i = 0, pos = 0; i < lengths.length; i++) {
+                  const c = lengths[i];
+                  const l = getLength(c);
+                  const b = typeof c === 'number' ? bufs[i] : c.encode(bufs[i]);
+                  ensureBytes(b, l);
+                  res.set(b, pos);
+                  if (typeof c !== 'number')
+                      b.fill(0); // clean
+                  pos += l;
+              }
+              return res;
+          },
+          decode: (buf) => {
+              ensureBytes(buf, bytesLen);
+              const res = [];
+              for (const c of lengths) {
+                  const l = getLength(c);
+                  const b = buf.subarray(0, l);
+                  res.push(typeof c === 'number' ? b : c.decode(b));
+                  buf = buf.subarray(l);
+              }
+              return res;
+          },
+      };
+  }
+  // nano-packed.array (fixed size)
+  function vecCoder(c, vecLen) {
+      const bytesLen = vecLen * c.bytesLen;
+      return {
+          bytesLen,
+          encode: (u) => {
+              if (u.length !== vecLen)
+                  throw new Error(`vecCoder.encode: wrong length=${u.length}. Expected: ${vecLen}`);
+              const res = new Uint8Array(bytesLen);
+              for (let i = 0, pos = 0; i < u.length; i++) {
+                  const b = c.encode(u[i]);
+                  res.set(b, pos);
+                  b.fill(0); // clean
+                  pos += b.length;
+              }
+              return res;
+          },
+          decode: (a) => {
+              ensureBytes(a, bytesLen);
+              const r = [];
+              for (let i = 0; i < a.length; i += c.bytesLen)
+                  r.push(c.decode(a.subarray(i, i + c.bytesLen)));
+              return r;
+          },
+      };
+  }
+  // cleanBytes(new Uint8Array(), [new Uint16Array(), new Uint32Array()])
+  function cleanBytes(...list) {
+      for (const t of list) {
+          if (Array.isArray(t))
+              for (const b of t)
+                  b.fill(0);
+          else
+              t.fill(0);
+      }
+  }
+  function getMask(bits) {
+      return (1 << bits) - 1; // 4 -> 0b1111
+  }
+  const EMPTY = new Uint8Array(0);
+  function getMessage(msg, ctx = EMPTY) {
+      ensureBytes(msg);
+      ensureBytes(ctx);
+      if (ctx.length > 255)
+          throw new Error('context should be less than 255 bytes');
+      return concatBytes(new Uint8Array([0, ctx.length]), ctx, msg);
+  }
+  // OIDS from https://csrc.nist.gov/projects/computer-security-objects-register/algorithm-registration
+  // TODO: maybe add 'OID' property to hashes themselves to improve tree-shaking?
+  const HASHES = {
+      'SHA2-256': { oid: hexToBytes('0609608648016503040201'), hash: sha256$1 },
+      'SHA2-384': { oid: hexToBytes('0609608648016503040202'), hash: sha384$1 },
+      'SHA2-512': { oid: hexToBytes('0609608648016503040203'), hash: sha512$1 },
+      'SHA2-224': { oid: hexToBytes('0609608648016503040204'), hash: sha224$1 },
+      'SHA2-512/224': { oid: hexToBytes('0609608648016503040205'), hash: sha512_224 },
+      'SHA2-512/256': { oid: hexToBytes('0609608648016503040206'), hash: sha512_256 },
+      'SHA3-224': { oid: hexToBytes('0609608648016503040207'), hash: sha3_224 },
+      'SHA3-256': { oid: hexToBytes('0609608648016503040208'), hash: sha3_256 },
+      'SHA3-384': { oid: hexToBytes('0609608648016503040209'), hash: sha3_384 },
+      'SHA3-512': { oid: hexToBytes('060960864801650304020A'), hash: sha3_512 },
+      'SHAKE-128': {
+          oid: hexToBytes('060960864801650304020B'),
+          hash: (msg) => shake128(msg, { dkLen: 32 }),
+      },
+      'SHAKE-256': {
+          oid: hexToBytes('060960864801650304020C'),
+          hash: (msg) => shake256(msg, { dkLen: 64 }),
+      },
+  };
+  function getMessagePrehash(hashName, msg, ctx = EMPTY) {
+      ensureBytes(msg);
+      ensureBytes(ctx);
+      if (ctx.length > 255)
+          throw new Error('context should be less than 255 bytes');
+      if (!HASHES[hashName])
+          throw new Error('unknown hash: ' + hashName);
+      const { oid, hash } = HASHES[hashName];
+      const hashed = hash(msg);
+      return concatBytes(new Uint8Array([1, ctx.length]), ctx, oid, hashed);
+  }
+
+  /**
+   * Internal methods for lattice-based ML-KEM and ML-DSA.
+   * @module
+   */
+  /*! noble-post-quantum - MIT License (c) 2024 Paul Miller (paulmillr.com) */
+  // TODO: benchmark
+  function bitReversal(n, bits = 8) {
+      const padded = n.toString(2).padStart(8, '0');
+      const sliced = padded.slice(-bits).padStart(7, '0');
+      const revrsd = sliced.split('').reverse().join('');
+      return Number.parseInt(revrsd, 2);
+  }
+  const genCrystals = (opts) => {
+      // isKyber: true means Kyber, false means Dilithium
+      const { newPoly, N, Q, F, ROOT_OF_UNITY, brvBits, isKyber } = opts;
+      const mod = (a, modulo = Q) => {
+          const result = a % modulo | 0;
+          return (result >= 0 ? result | 0 : (modulo + result) | 0) | 0;
+      };
+      // -(Q-1)/2 < a <= (Q-1)/2
+      const smod = (a, modulo = Q) => {
+          const r = mod(a, modulo) | 0;
+          return (r > modulo >> 1 ? (r - modulo) | 0 : r) | 0;
+      };
+      // Generate zettas
+      function getZettas() {
+          const out = newPoly(N);
+          for (let i = 0; i < N; i++) {
+              const b = bitReversal(i, brvBits);
+              const p = BigInt(ROOT_OF_UNITY) ** BigInt(b) % BigInt(Q);
+              out[i] = Number(p) | 0;
+          }
+          return out;
+      }
+      const nttZetas = getZettas();
+      // Number-Theoretic Transform
+      // Explained: https://electricdusk.com/ntt.html
+      // Kyber has slightly different params, since there is no 512th primitive root of unity mod q,
+      // only 256th primitive root of unity mod. Which also complicates MultiplyNTT.
+      // TODO: there should be less ugly way to define this.
+      const LEN1 = isKyber ? 128 : N;
+      const LEN2 = isKyber ? 1 : 0;
+      const NTT = {
+          encode: (r) => {
+              for (let k = 1, len = 128; len > LEN2; len >>= 1) {
+                  for (let start = 0; start < N; start += 2 * len) {
+                      const zeta = nttZetas[k++];
+                      for (let j = start; j < start + len; j++) {
+                          const t = mod(zeta * r[j + len]);
+                          r[j + len] = mod(r[j] - t) | 0;
+                          r[j] = mod(r[j] + t) | 0;
+                      }
+                  }
+              }
+              return r;
+          },
+          decode: (r) => {
+              for (let k = LEN1 - 1, len = 1 + LEN2; len < LEN1 + LEN2; len <<= 1) {
+                  for (let start = 0; start < N; start += 2 * len) {
+                      const zeta = nttZetas[k--];
+                      for (let j = start; j < start + len; j++) {
+                          const t = r[j];
+                          r[j] = mod(t + r[j + len]);
+                          r[j + len] = mod(zeta * (r[j + len] - t));
+                      }
+                  }
+              }
+              for (let i = 0; i < r.length; i++)
+                  r[i] = mod(F * r[i]);
+              return r;
+          },
+      };
+      // Encode polynominal as bits
+      const bitsCoder = (d, c) => {
+          const mask = getMask(d);
+          const bytesLen = d * (N / 8);
+          return {
+              bytesLen,
+              encode: (poly) => {
+                  const r = new Uint8Array(bytesLen);
+                  for (let i = 0, buf = 0, bufLen = 0, pos = 0; i < poly.length; i++) {
+                      buf |= (c.encode(poly[i]) & mask) << bufLen;
+                      bufLen += d;
+                      for (; bufLen >= 8; bufLen -= 8, buf >>= 8)
+                          r[pos++] = buf & getMask(bufLen);
+                  }
+                  return r;
+              },
+              decode: (bytes) => {
+                  const r = newPoly(N);
+                  for (let i = 0, buf = 0, bufLen = 0, pos = 0; i < bytes.length; i++) {
+                      buf |= bytes[i] << bufLen;
+                      bufLen += 8;
+                      for (; bufLen >= d; bufLen -= d, buf >>= d)
+                          r[pos++] = c.decode(buf & mask);
+                  }
+                  return r;
+              },
+          };
+      };
+      return { mod, smod, nttZetas, NTT, bitsCoder };
+  };
+  const createXofShake = (shake) => (seed, blockLen) => {
+      if (!blockLen)
+          blockLen = shake.blockLen;
+      // Optimizations that won't mater:
+      // - cached seed update (two .update(), on start and on the end)
+      // - another cache which cloned into working copy
+      // Faster than multiple updates, since seed less than blockLen
+      const _seed = new Uint8Array(seed.length + 2);
+      _seed.set(seed);
+      const seedLen = seed.length;
+      const buf = new Uint8Array(blockLen); // == shake128.blockLen
+      let h = shake.create({});
+      let calls = 0;
+      let xofs = 0;
+      return {
+          stats: () => ({ calls, xofs }),
+          get: (x, y) => {
+              _seed[seedLen + 0] = x;
+              _seed[seedLen + 1] = y;
+              h.destroy();
+              h = shake.create({}).update(_seed);
+              calls++;
+              return () => {
+                  xofs++;
+                  return h.xofInto(buf);
+              };
+          },
+          clean: () => {
+              h.destroy();
+              buf.fill(0);
+              _seed.fill(0);
+          },
+      };
+  };
+  const XOF128 = /* @__PURE__ */ createXofShake(shake128);
+  const XOF256 = /* @__PURE__ */ createXofShake(shake256);
+
+  /**
+   * ML-KEM: Module Lattice-based Key Encapsulation Mechanism from
+   * [FIPS-203](https://csrc.nist.gov/pubs/fips/203/ipd). A.k.a. CRYSTALS-Kyber.
+   *
+   * Key encapsulation is similar to DH / ECDH (think X25519), with important differences:
+   * * Unlike in ECDH, we can't verify if it was "Bob" who've sent the shared secret
+   * * Unlike ECDH, it is probabalistic and relies on quality of randomness (CSPRNG).
+   * * Decapsulation never throws an error, even when shared secret was
+   *   encrypted by a different public key. It will just return a different shared secret.
+   *
+   * There are some concerns with regards to security: see
+   * [djb blog](https://blog.cr.yp.to/20231003-countcorrectly.html) and
+   * [mailing list](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/W2VOzy0wz_E).
+   *
+   * Has similar internals to ML-DSA, but their keys and params are different.
+   *
+   * Check out [official site](https://www.pq-crystals.org/kyber/resources.shtml),
+   * [repo](https://github.com/pq-crystals/kyber),
+   * [spec](https://datatracker.ietf.org/doc/draft-cfrg-schwabe-kyber/).
+   * @module
+   */
+  /*! noble-post-quantum - MIT License (c) 2024 Paul Miller (paulmillr.com) */
+  const N$1 = 256; // Kyber (not FIPS-203) supports different lengths, but all std modes were using 256
+  const Q$1 = 3329; // 13*(2**8)+1, modulo prime
+  const F$1 = 3303; // 3303 ≡ 128**(−1) mod q (FIPS-203)
+  const ROOT_OF_UNITY$1 = 17; // ζ = 17 ∈ Zq is a primitive 256-th root of unity modulo Q. ζ**128 ≡−1
+  const { mod: mod$1, nttZetas, NTT: NTT$1, bitsCoder: bitsCoder$1 } = genCrystals({
+      N: N$1,
+      Q: Q$1,
+      F: F$1,
+      ROOT_OF_UNITY: ROOT_OF_UNITY$1,
+      newPoly: (n) => new Uint16Array(n),
+      brvBits: 7,
+      isKyber: true,
+  });
+  /** Internal params of ML-KEM versions */
+  // prettier-ignore
+  const PARAMS$1 = {
+      768: { N: N$1, Q: Q$1, K: 3, ETA1: 2, ETA2: 2, du: 10, dv: 4, RBGstrength: 192 }};
+  // FIPS-203: compress/decompress
+  const compress$1 = (d) => {
+      // Special case, no need to compress, pass as is, but strip high bytes on compression
+      if (d >= 12)
+          return { encode: (i) => i, decode: (i) => i };
+      // NOTE: we don't use float arithmetic (forbidden by FIPS-203 and high chance of bugs).
+      // Comments map to python implementation in RFC (draft-cfrg-schwabe-kyber)
+      // const round = (i: number) => Math.floor(i + 0.5) | 0;
+      const a = 2 ** (d - 1);
+      return {
+          // const compress = (i: number) => round((2 ** d / Q) * i) % 2 ** d;
+          encode: (i) => ((i << d) + Q$1 / 2) / Q$1,
+          // const decompress = (i: number) => round((Q / 2 ** d) * i);
+          decode: (i) => (i * Q$1 + a) >>> d,
+      };
+  };
+  // NOTE: we merge encoding and compress because it is faster, also both require same d param
+  // Converts between bytes and d-bits compressed representation. Kinda like convertRadix2 from @scure/base
+  // decode(encode(t)) == t, but there is loss of information on encode(decode(t))
+  const polyCoder$1 = (d) => bitsCoder$1(d, compress$1(d));
+  function polyAdd$1(a, b) {
+      for (let i = 0; i < N$1; i++)
+          a[i] = mod$1(a[i] + b[i]); // a += b
+  }
+  function polySub$1(a, b) {
+      for (let i = 0; i < N$1; i++)
+          a[i] = mod$1(a[i] - b[i]); // a -= b
+  }
+  // FIPS-203: Computes the product of two degree-one polynomials with respect to a quadratic modulus
+  function BaseCaseMultiply(a0, a1, b0, b1, zeta) {
+      const c0 = mod$1(a1 * b1 * zeta + a0 * b0);
+      const c1 = mod$1(a0 * b1 + a1 * b0);
+      return { c0, c1 };
+  }
+  // FIPS-203: Computes the product (in the ring Tq) of two NTT representations. NOTE: works inplace for f
+  // NOTE: since multiply defined only for NTT representation, we need to convert to NTT, multiply and convert back
+  function MultiplyNTTs$1(f, g) {
+      for (let i = 0; i < N$1 / 2; i++) {
+          let z = nttZetas[64 + (i >> 1)];
+          if (i & 1)
+              z = -z;
+          const { c0, c1 } = BaseCaseMultiply(f[2 * i + 0], f[2 * i + 1], g[2 * i + 0], g[2 * i + 1], z);
+          f[2 * i + 0] = c0;
+          f[2 * i + 1] = c1;
+      }
+      return f;
+  }
+  // Return poly in NTT representation
+  function SampleNTT(xof) {
+      const r = new Uint16Array(N$1);
+      for (let j = 0; j < N$1;) {
+          const b = xof();
+          if (b.length % 3)
+              throw new Error('SampleNTT: unaligned block');
+          for (let i = 0; j < N$1 && i + 3 <= b.length; i += 3) {
+              const d1 = ((b[i + 0] >> 0) | (b[i + 1] << 8)) & 0xfff;
+              const d2 = ((b[i + 1] >> 4) | (b[i + 2] << 4)) & 0xfff;
+              if (d1 < Q$1)
+                  r[j++] = d1;
+              if (j < N$1 && d2 < Q$1)
+                  r[j++] = d2;
+          }
+      }
+      return r;
+  }
+  // Sampling from the centered binomial distribution
+  // Returns poly with small coefficients (noise/errors)
+  function sampleCBD(PRF, seed, nonce, eta) {
+      const buf = PRF((eta * N$1) / 4, seed, nonce);
+      const r = new Uint16Array(N$1);
+      const b32 = u32(buf);
+      let len = 0;
+      for (let i = 0, p = 0, bb = 0, t0 = 0; i < b32.length; i++) {
+          let b = b32[i];
+          for (let j = 0; j < 32; j++) {
+              bb += b & 1;
+              b >>= 1;
+              len += 1;
+              if (len === eta) {
+                  t0 = bb;
+                  bb = 0;
+              }
+              else if (len === 2 * eta) {
+                  r[p++] = mod$1(t0 - bb);
+                  bb = 0;
+                  len = 0;
+              }
+          }
+      }
+      if (len)
+          throw new Error(`sampleCBD: leftover bits: ${len}`);
+      return r;
+  }
+  // K-PKE
+  // As per FIPS-203, it doesn't perform any input validation and can't be used in standalone fashion.
+  const genKPKE = (opts) => {
+      const { K, PRF, XOF, HASH512, ETA1, ETA2, du, dv } = opts;
+      const poly1 = polyCoder$1(1);
+      const polyV = polyCoder$1(dv);
+      const polyU = polyCoder$1(du);
+      const publicCoder = splitCoder(vecCoder(polyCoder$1(12), K), 32);
+      const secretCoder = vecCoder(polyCoder$1(12), K);
+      const cipherCoder = splitCoder(vecCoder(polyU, K), polyV);
+      const seedCoder = splitCoder(32, 32);
+      return {
+          secretCoder,
+          secretKeyLen: secretCoder.bytesLen,
+          publicKeyLen: publicCoder.bytesLen,
+          cipherTextLen: cipherCoder.bytesLen,
+          keygen: (seed) => {
+              ensureBytes(seed, 32);
+              const seedDst = new Uint8Array(33);
+              seedDst.set(seed);
+              seedDst[32] = K;
+              const seedHash = HASH512(seedDst);
+              const [rho, sigma] = seedCoder.decode(seedHash);
+              const sHat = [];
+              const tHat = [];
+              for (let i = 0; i < K; i++)
+                  sHat.push(NTT$1.encode(sampleCBD(PRF, sigma, i, ETA1)));
+              const x = XOF(rho);
+              for (let i = 0; i < K; i++) {
+                  const e = NTT$1.encode(sampleCBD(PRF, sigma, K + i, ETA1));
+                  for (let j = 0; j < K; j++) {
+                      const aji = SampleNTT(x.get(j, i)); // A[j][i], inplace
+                      polyAdd$1(e, MultiplyNTTs$1(aji, sHat[j]));
+                  }
+                  tHat.push(e); // t ← A ◦ s + e
+              }
+              x.clean();
+              const res = {
+                  publicKey: publicCoder.encode([tHat, rho]),
+                  secretKey: secretCoder.encode(sHat),
+              };
+              cleanBytes(rho, sigma, sHat, tHat, seedDst, seedHash);
+              return res;
+          },
+          encrypt: (publicKey, msg, seed) => {
+              const [tHat, rho] = publicCoder.decode(publicKey);
+              const rHat = [];
+              for (let i = 0; i < K; i++)
+                  rHat.push(NTT$1.encode(sampleCBD(PRF, seed, i, ETA1)));
+              const x = XOF(rho);
+              const tmp2 = new Uint16Array(N$1);
+              const u = [];
+              for (let i = 0; i < K; i++) {
+                  const e1 = sampleCBD(PRF, seed, K + i, ETA2);
+                  const tmp = new Uint16Array(N$1);
+                  for (let j = 0; j < K; j++) {
+                      const aij = SampleNTT(x.get(i, j)); // A[i][j], inplace
+                      polyAdd$1(tmp, MultiplyNTTs$1(aij, rHat[j])); // t += aij * rHat[j]
+                  }
+                  polyAdd$1(e1, NTT$1.decode(tmp)); // e1 += tmp
+                  u.push(e1);
+                  polyAdd$1(tmp2, MultiplyNTTs$1(tHat[i], rHat[i])); // t2 += tHat[i] * rHat[i]
+                  tmp.fill(0);
+              }
+              x.clean();
+              const e2 = sampleCBD(PRF, seed, 2 * K, ETA2);
+              polyAdd$1(e2, NTT$1.decode(tmp2)); // e2 += tmp2
+              const v = poly1.decode(msg); // encode plaintext m into polynomial v
+              polyAdd$1(v, e2); // v += e2
+              cleanBytes(tHat, rHat, tmp2, e2);
+              return cipherCoder.encode([u, v]);
+          },
+          decrypt: (cipherText, privateKey) => {
+              const [u, v] = cipherCoder.decode(cipherText);
+              const sk = secretCoder.decode(privateKey); // s  ← ByteDecode_12(dkPKE)
+              const tmp = new Uint16Array(N$1);
+              for (let i = 0; i < K; i++)
+                  polyAdd$1(tmp, MultiplyNTTs$1(sk[i], NTT$1.encode(u[i]))); // tmp += sk[i] * u[i]
+              polySub$1(v, NTT$1.decode(tmp)); // v += tmp
+              cleanBytes(tmp, sk, u);
+              return poly1.encode(v);
+          },
+      };
+  };
+  function createKyber(opts) {
+      const KPKE = genKPKE(opts);
+      const { HASH256, HASH512, KDF } = opts;
+      const { secretCoder: KPKESecretCoder, cipherTextLen } = KPKE;
+      const publicKeyLen = KPKE.publicKeyLen; // 384*K+32
+      const secretCoder = splitCoder(KPKE.secretKeyLen, KPKE.publicKeyLen, 32, 32);
+      const secretKeyLen = secretCoder.bytesLen;
+      const msgLen = 32;
+      return {
+          publicKeyLen,
+          msgLen,
+          keygen: (seed = randomBytes(64)) => {
+              ensureBytes(seed, 64);
+              const { publicKey, secretKey: sk } = KPKE.keygen(seed.subarray(0, 32));
+              const publicKeyHash = HASH256(publicKey);
+              // (dkPKE||ek||H(ek)||z)
+              const secretKey = secretCoder.encode([sk, publicKey, publicKeyHash, seed.subarray(32)]);
+              cleanBytes(sk, publicKeyHash);
+              return { publicKey, secretKey };
+          },
+          encapsulate: (publicKey, msg = randomBytes(32)) => {
+              ensureBytes(publicKey, publicKeyLen);
+              ensureBytes(msg, msgLen);
+              // FIPS-203 includes additional verification check for modulus
+              const eke = publicKey.subarray(0, 384 * opts.K);
+              const ek = KPKESecretCoder.encode(KPKESecretCoder.decode(eke.slice())); // Copy because of inplace encoding
+              // (Modulus check.) Perform the computation ek ← ByteEncode12(ByteDecode12(eke)).
+              // If ek = ̸ eke, the input is invalid. (See Section 4.2.1.)
+              if (!equalBytes(ek, eke)) {
+                  cleanBytes(ek);
+                  throw new Error('ML-KEM.encapsulate: wrong publicKey modulus');
+              }
+              cleanBytes(ek);
+              const kr = HASH512.create().update(msg).update(HASH256(publicKey)).digest(); // derive randomness
+              const cipherText = KPKE.encrypt(publicKey, msg, kr.subarray(32, 64));
+              kr.subarray(32).fill(0);
+              return { cipherText, sharedSecret: kr.subarray(0, 32) };
+          },
+          decapsulate: (cipherText, secretKey) => {
+              ensureBytes(secretKey, secretKeyLen); // 768*k + 96
+              ensureBytes(cipherText, cipherTextLen); // 32(du*k + dv)
+              const [sk, publicKey, publicKeyHash, z] = secretCoder.decode(secretKey);
+              const msg = KPKE.decrypt(cipherText, sk);
+              const kr = HASH512.create().update(msg).update(publicKeyHash).digest(); // derive randomness, Khat, rHat = G(mHat || h)
+              const Khat = kr.subarray(0, 32);
+              const cipherText2 = KPKE.encrypt(publicKey, msg, kr.subarray(32, 64)); // re-encrypt using the derived randomness
+              const isValid = equalBytes(cipherText, cipherText2); // if ciphertexts do not match, “implicitly reject”
+              const Kbar = KDF.create({ dkLen: 32 }).update(z).update(cipherText).digest();
+              cleanBytes(msg, cipherText2, !isValid ? Khat : Kbar);
+              return isValid ? Khat : Kbar;
+          },
+      };
+  }
+  function shakePRF(dkLen, key, nonce) {
+      return shake256
+          .create({ dkLen })
+          .update(key)
+          .update(new Uint8Array([nonce]))
+          .digest();
+  }
+  const opts = {
+      HASH256: sha3_256,
+      HASH512: sha3_512,
+      KDF: shake256,
+      XOF: XOF128,
+      PRF: shakePRF,
+  };
+  /** ML-KEM-768, for 192-bit security level. Not recommended after 2030, as per ASD. */
+  const ml_kem768 = /* @__PURE__ */ createKyber({
+      ...opts,
+      ...PARAMS$1[768],
+  });
+
+  /**
+   * ML-DSA: Module Lattice-based Digital Signature Algorithm from
+   * [FIPS-204](https://csrc.nist.gov/pubs/fips/204/ipd). A.k.a. CRYSTALS-Dilithium.
+   *
+   * Has similar internals to ML-KEM, but their keys and params are different.
+   * Check out [official site](https://www.pq-crystals.org/dilithium/index.shtml),
+   * [repo](https://github.com/pq-crystals/dilithium).
+   * @module
+   */
+  /*! noble-post-quantum - MIT License (c) 2024 Paul Miller (paulmillr.com) */
+  // Constants
+  const N = 256;
+  // 2**23 − 2**13 + 1, 23 bits: multiply will be 46. We have enough precision in JS to avoid bigints
+  const Q = 8380417;
+  const ROOT_OF_UNITY = 1753;
+  // f = 256**−1 mod q, pow(256, -1, q) = 8347681 (python3)
+  const F = 8347681;
+  const D = 13;
+  // Dilithium is kinda parametrized over GAMMA2, but everything will break with any other value.
+  const GAMMA2_1 = Math.floor((Q - 1) / 88) | 0;
+  const GAMMA2_2 = Math.floor((Q - 1) / 32) | 0;
+  /** Internal params for different versions of ML-DSA  */
+  // prettier-ignore
+  const PARAMS = {
+      3: { K: 6, L: 5, D, GAMMA1: 2 ** 19, GAMMA2: GAMMA2_2, TAU: 49, ETA: 4, OMEGA: 55 }};
+  const newPoly = (n) => new Int32Array(n);
+  const { mod, smod, NTT, bitsCoder } = genCrystals({
+      N,
+      Q,
+      F,
+      ROOT_OF_UNITY,
+      newPoly,
+      isKyber: false,
+      brvBits: 8,
+  });
+  const id = (n) => n;
+  const polyCoder = (d, compress = id, verify = id) => bitsCoder(d, {
+      encode: (i) => compress(verify(i)),
+      decode: (i) => verify(compress(i)),
+  });
+  const polyAdd = (a, b) => {
+      for (let i = 0; i < a.length; i++)
+          a[i] = mod(a[i] + b[i]);
+      return a;
+  };
+  const polySub = (a, b) => {
+      for (let i = 0; i < a.length; i++)
+          a[i] = mod(a[i] - b[i]);
+      return a;
+  };
+  const polyShiftl = (p) => {
+      for (let i = 0; i < N; i++)
+          p[i] <<= D;
+      return p;
+  };
+  const polyChknorm = (p, B) => {
+      // Not very sure about this, but FIPS204 doesn't provide any function for that :(
+      for (let i = 0; i < N; i++)
+          if (Math.abs(smod(p[i])) >= B)
+              return true;
+      return false;
+  };
+  const MultiplyNTTs = (a, b) => {
+      // NOTE: we don't use montgomery reduction in code, since it requires 64 bit ints,
+      // which is not available in JS. mod(a[i] * b[i]) is ok, since Q is 23 bit,
+      // which means a[i] * b[i] is 46 bit, which is safe to use in JS. (number is 53 bits).
+      // Barrett reduction is slower than mod :(
+      const c = newPoly(N);
+      for (let i = 0; i < a.length; i++)
+          c[i] = mod(a[i] * b[i]);
+      return c;
+  };
+  // Return poly in NTT representation
+  function RejNTTPoly(xof) {
+      // Samples a polynomial ∈ Tq.
+      const r = newPoly(N);
+      // NOTE: we can represent 3xu24 as 4xu32, but it doesn't improve perf :(
+      for (let j = 0; j < N;) {
+          const b = xof();
+          if (b.length % 3)
+              throw new Error('RejNTTPoly: unaligned block');
+          for (let i = 0; j < N && i <= b.length - 3; i += 3) {
+              const t = (b[i + 0] | (b[i + 1] << 8) | (b[i + 2] << 16)) & 0x7fffff; // 3 bytes
+              if (t < Q)
+                  r[j++] = t;
+          }
+      }
+      return r;
+  }
+  function getDilithium(opts) {
+      const { K, L, GAMMA1, GAMMA2, TAU, ETA, OMEGA } = opts;
+      const { CRH_BYTES, TR_BYTES, C_TILDE_BYTES, XOF128, XOF256 } = opts;
+      if (![2, 4].includes(ETA))
+          throw new Error('Wrong ETA');
+      if (![1 << 17, 1 << 19].includes(GAMMA1))
+          throw new Error('Wrong GAMMA1');
+      if (![GAMMA2_1, GAMMA2_2].includes(GAMMA2))
+          throw new Error('Wrong GAMMA2');
+      const BETA = TAU * ETA;
+      const decompose = (r) => {
+          // Decomposes r into (r1, r0) such that r ≡ r1(2γ2) + r0 mod q.
+          const rPlus = mod(r);
+          const r0 = smod(rPlus, 2 * GAMMA2) | 0;
+          if (rPlus - r0 === Q - 1)
+              return { r1: 0 | 0, r0: (r0 - 1) | 0 };
+          const r1 = Math.floor((rPlus - r0) / (2 * GAMMA2)) | 0;
+          return { r1, r0 }; // r1 = HighBits, r0 = LowBits
+      };
+      const HighBits = (r) => decompose(r).r1;
+      const LowBits = (r) => decompose(r).r0;
+      const MakeHint = (z, r) => {
+          // Compute hint bit indicating whether adding z to r alters the high bits of r.
+          // From dilithium code
+          const res0 = z <= GAMMA2 || z > Q - GAMMA2 || (z === Q - GAMMA2 && r === 0) ? 0 : 1;
+          // from FIPS204:
+          // // const r1 = HighBits(r);
+          // // const v1 = HighBits(r + z);
+          // // const res1 = +(r1 !== v1);
+          // But they return different results! However, decompose is same.
+          // So, either there is a bug in Dilithium ref implementation or in FIPS204.
+          // For now, lets use dilithium one, so test vectors can be passed.
+          // See
+          // https://github.com/GiacomoPope/dilithium-py?tab=readme-ov-file#optimising-decomposition-and-making-hints
+          return res0;
+      };
+      const UseHint = (h, r) => {
+          // Returns the high bits of r adjusted according to hint h
+          const m = Math.floor((Q - 1) / (2 * GAMMA2));
+          const { r1, r0 } = decompose(r);
+          // 3: if h = 1 and r0 > 0 return (r1 + 1) mod m
+          // 4: if h = 1 and r0 ≤ 0 return (r1 − 1) mod m
+          if (h === 1)
+              return r0 > 0 ? mod(r1 + 1, m) | 0 : mod(r1 - 1, m) | 0;
+          return r1 | 0;
+      };
+      const Power2Round = (r) => {
+          // Decomposes r into (r1, r0) such that r ≡ r1*(2**d) + r0 mod q.
+          const rPlus = mod(r);
+          const r0 = smod(rPlus, 2 ** D) | 0;
+          return { r1: Math.floor((rPlus - r0) / 2 ** D) | 0, r0 };
+      };
+      const hintCoder = {
+          bytesLen: OMEGA + K,
+          encode: (h) => {
+              if (h === false)
+                  throw new Error('hint.encode: hint is false'); // should never happen
+              const res = new Uint8Array(OMEGA + K);
+              for (let i = 0, k = 0; i < K; i++) {
+                  for (let j = 0; j < N; j++)
+                      if (h[i][j] !== 0)
+                          res[k++] = j;
+                  res[OMEGA + i] = k;
+              }
+              return res;
+          },
+          decode: (buf) => {
+              const h = [];
+              let k = 0;
+              for (let i = 0; i < K; i++) {
+                  const hi = newPoly(N);
+                  if (buf[OMEGA + i] < k || buf[OMEGA + i] > OMEGA)
+                      return false;
+                  for (let j = k; j < buf[OMEGA + i]; j++) {
+                      if (j > k && buf[j] <= buf[j - 1])
+                          return false;
+                      hi[buf[j]] = 1;
+                  }
+                  k = buf[OMEGA + i];
+                  h.push(hi);
+              }
+              for (let j = k; j < OMEGA; j++)
+                  if (buf[j] !== 0)
+                      return false;
+              return h;
+          },
+      };
+      const ETACoder = polyCoder(ETA === 2 ? 3 : 4, (i) => ETA - i, (i) => {
+          if (!(-ETA <= i && i <= ETA))
+              throw new Error(`malformed key s1/s3 ${i} outside of ETA range [${-ETA}, ${ETA}]`);
+          return i;
+      });
+      const T0Coder = polyCoder(13, (i) => (1 << (D - 1)) - i);
+      const T1Coder = polyCoder(10);
+      // Requires smod. Need to fix!
+      const ZCoder = polyCoder(GAMMA1 === 1 << 17 ? 18 : 20, (i) => smod(GAMMA1 - i));
+      const W1Coder = polyCoder(GAMMA2 === GAMMA2_1 ? 6 : 4);
+      const W1Vec = vecCoder(W1Coder, K);
+      // Main structures
+      const publicCoder = splitCoder(32, vecCoder(T1Coder, K));
+      const secretCoder = splitCoder(32, 32, TR_BYTES, vecCoder(ETACoder, L), vecCoder(ETACoder, K), vecCoder(T0Coder, K));
+      const sigCoder = splitCoder(C_TILDE_BYTES, vecCoder(ZCoder, L), hintCoder);
+      const CoefFromHalfByte = ETA === 2
+          ? (n) => (n < 15 ? 2 - (n % 5) : false)
+          : (n) => (n < 9 ? 4 - n : false);
+      // Return poly in NTT representation
+      function RejBoundedPoly(xof) {
+          // Samples an element a ∈ Rq with coeffcients in [−η, η] computed via rejection sampling from ρ.
+          const r = newPoly(N);
+          for (let j = 0; j < N;) {
+              const b = xof();
+              for (let i = 0; j < N && i < b.length; i += 1) {
+                  // half byte. Should be superfast with vector instructions. But very slow with js :(
+                  const d1 = CoefFromHalfByte(b[i] & 0x0f);
+                  const d2 = CoefFromHalfByte((b[i] >> 4) & 0x0f);
+                  if (d1 !== false)
+                      r[j++] = d1;
+                  if (j < N && d2 !== false)
+                      r[j++] = d2;
+              }
+          }
+          return r;
+      }
+      const SampleInBall = (seed) => {
+          // Samples a polynomial c ∈ Rq with coeffcients from {−1, 0, 1} and Hamming weight τ
+          const pre = newPoly(N);
+          const s = shake256.create({}).update(seed);
+          const buf = new Uint8Array(shake256.blockLen);
+          s.xofInto(buf);
+          const masks = buf.slice(0, 8);
+          for (let i = N - TAU, pos = 8, maskPos = 0, maskBit = 0; i < N; i++) {
+              let b = i + 1;
+              for (; b > i;) {
+                  b = buf[pos++];
+                  if (pos < shake256.blockLen)
+                      continue;
+                  s.xofInto(buf);
+                  pos = 0;
+              }
+              pre[i] = pre[b];
+              pre[b] = 1 - (((masks[maskPos] >> maskBit++) & 1) << 1);
+              if (maskBit >= 8) {
+                  maskPos++;
+                  maskBit = 0;
+              }
+          }
+          return pre;
+      };
+      const polyPowerRound = (p) => {
+          const res0 = newPoly(N);
+          const res1 = newPoly(N);
+          for (let i = 0; i < p.length; i++) {
+              const { r0, r1 } = Power2Round(p[i]);
+              res0[i] = r0;
+              res1[i] = r1;
+          }
+          return { r0: res0, r1: res1 };
+      };
+      const polyUseHint = (u, h) => {
+          for (let i = 0; i < N; i++)
+              u[i] = UseHint(h[i], u[i]);
+          return u;
+      };
+      const polyMakeHint = (a, b) => {
+          const v = newPoly(N);
+          let cnt = 0;
+          for (let i = 0; i < N; i++) {
+              const h = MakeHint(a[i], b[i]);
+              v[i] = h;
+              cnt += h;
+          }
+          return { v, cnt };
+      };
+      const signRandBytes = 32;
+      const seedCoder = splitCoder(32, 64, 32);
+      // API & argument positions are exactly as in FIPS204.
+      const internal = {
+          signRandBytes,
+          keygen: (seed) => {
+              // H(𝜉||IntegerToBytes(𝑘, 1)||IntegerToBytes(ℓ, 1), 128) 2: ▷ expand seed
+              const seedDst = new Uint8Array(32 + 2);
+              const randSeed = seed === undefined;
+              if (randSeed)
+                  seed = randomBytes(32);
+              ensureBytes(seed, 32);
+              seedDst.set(seed);
+              if (randSeed)
+                  seed.fill(0);
+              seedDst[32] = K;
+              seedDst[33] = L;
+              const [rho, rhoPrime, K_] = seedCoder.decode(shake256(seedDst, { dkLen: seedCoder.bytesLen }));
+              const xofPrime = XOF256(rhoPrime);
+              const s1 = [];
+              for (let i = 0; i < L; i++)
+                  s1.push(RejBoundedPoly(xofPrime.get(i & 0xff, (i >> 8) & 0xff)));
+              const s2 = [];
+              for (let i = L; i < L + K; i++)
+                  s2.push(RejBoundedPoly(xofPrime.get(i & 0xff, (i >> 8) & 0xff)));
+              const s1Hat = s1.map((i) => NTT.encode(i.slice()));
+              const t0 = [];
+              const t1 = [];
+              const xof = XOF128(rho);
+              const t = newPoly(N);
+              for (let i = 0; i < K; i++) {
+                  // t ← NTT−1(A*NTT(s1)) + s2
+                  t.fill(0); // don't-reallocate
+                  for (let j = 0; j < L; j++) {
+                      const aij = RejNTTPoly(xof.get(j, i)); // super slow!
+                      polyAdd(t, MultiplyNTTs(aij, s1Hat[j]));
+                  }
+                  NTT.decode(t);
+                  const { r0, r1 } = polyPowerRound(polyAdd(t, s2[i])); // (t1, t0) ← Power2Round(t, d)
+                  t0.push(r0);
+                  t1.push(r1);
+              }
+              const publicKey = publicCoder.encode([rho, t1]); // pk ← pkEncode(ρ, t1)
+              const tr = shake256(publicKey, { dkLen: TR_BYTES }); // tr ← H(BytesToBits(pk), 512)
+              const secretKey = secretCoder.encode([rho, K_, tr, s1, s2, t0]); // sk ← skEncode(ρ, K,tr, s1, s2, t0)
+              xof.clean();
+              xofPrime.clean();
+              // STATS
+              // Kyber512:  { calls: 4, xofs: 12 }, Kyber768: { calls: 9, xofs: 27 }, Kyber1024: { calls: 16, xofs: 48 }
+              // DSA44:    { calls: 24, xofs: 24 }, DSA65:    { calls: 41, xofs: 41 }, DSA87:    { calls: 71, xofs: 71 }
+              cleanBytes(rho, rhoPrime, K_, s1, s2, s1Hat, t, t0, t1, tr, seedDst);
+              return { publicKey, secretKey };
+          },
+          // NOTE: random is optional.
+          sign: (secretKey, msg, random, externalMu = false) => {
+              // This part can be pre-cached per secretKey, but there is only minor performance improvement,
+              // since we re-use a lot of variables to computation.
+              const [rho, _K, tr, s1, s2, t0] = secretCoder.decode(secretKey); // (ρ, K,tr, s1, s2, t0) ← skDecode(sk)
+              // Cache matrix to avoid re-compute later
+              const A = []; // A ← ExpandA(ρ)
+              const xof = XOF128(rho);
+              for (let i = 0; i < K; i++) {
+                  const pv = [];
+                  for (let j = 0; j < L; j++)
+                      pv.push(RejNTTPoly(xof.get(j, i)));
+                  A.push(pv);
+              }
+              xof.clean();
+              for (let i = 0; i < L; i++)
+                  NTT.encode(s1[i]); // sˆ1 ← NTT(s1)
+              for (let i = 0; i < K; i++) {
+                  NTT.encode(s2[i]); // sˆ2 ← NTT(s2)
+                  NTT.encode(t0[i]); // tˆ0 ← NTT(t0)
+              }
+              // This part is per msg
+              const mu = externalMu
+                  ? msg
+                  : shake256.create({ dkLen: CRH_BYTES }).update(tr).update(msg).digest(); // 6: µ ← H(tr||M, 512) ▷ Compute message representative µ
+              // Compute private random seed
+              const rnd = random ? random : new Uint8Array(32);
+              ensureBytes(rnd);
+              const rhoprime = shake256
+                  .create({ dkLen: CRH_BYTES })
+                  .update(_K)
+                  .update(rnd)
+                  .update(mu)
+                  .digest(); // ρ′← H(K||rnd||µ, 512)
+              ensureBytes(rhoprime, CRH_BYTES);
+              const x256 = XOF256(rhoprime, ZCoder.bytesLen);
+              //  Rejection sampling loop
+              main_loop: for (let kappa = 0;;) {
+                  const y = [];
+                  // y ← ExpandMask(ρ , κ)
+                  for (let i = 0; i < L; i++, kappa++)
+                      y.push(ZCoder.decode(x256.get(kappa & 0xff, kappa >> 8)()));
+                  const z = y.map((i) => NTT.encode(i.slice()));
+                  const w = [];
+                  for (let i = 0; i < K; i++) {
+                      // w ← NTT−1(A ◦ NTT(y))
+                      const wi = newPoly(N);
+                      for (let j = 0; j < L; j++)
+                          polyAdd(wi, MultiplyNTTs(A[i][j], z[j]));
+                      NTT.decode(wi);
+                      w.push(wi);
+                  }
+                  const w1 = w.map((j) => j.map(HighBits)); // w1 ← HighBits(w)
+                  // Commitment hash: c˜ ∈{0, 1 2λ } ← H(µ||w1Encode(w1), 2λ)
+                  const cTilde = shake256
+                      .create({ dkLen: C_TILDE_BYTES })
+                      .update(mu)
+                      .update(W1Vec.encode(w1))
+                      .digest();
+                  // Verifer’s challenge
+                  const cHat = NTT.encode(SampleInBall(cTilde)); // c ← SampleInBall(c˜1); cˆ ← NTT(c)
+                  // ⟨⟨cs1⟩⟩ ← NTT−1(cˆ◦ sˆ1)
+                  const cs1 = s1.map((i) => MultiplyNTTs(i, cHat));
+                  for (let i = 0; i < L; i++) {
+                      polyAdd(NTT.decode(cs1[i]), y[i]); // z ← y + ⟨⟨cs1⟩⟩
+                      if (polyChknorm(cs1[i], GAMMA1 - BETA))
+                          continue main_loop; // ||z||∞ ≥ γ1 − β
+                  }
+                  // cs1 is now z (▷ Signer’s response)
+                  let cnt = 0;
+                  const h = [];
+                  for (let i = 0; i < K; i++) {
+                      const cs2 = NTT.decode(MultiplyNTTs(s2[i], cHat)); // ⟨⟨cs2⟩⟩ ← NTT−1(cˆ◦ sˆ2)
+                      const r0 = polySub(w[i], cs2).map(LowBits); // r0 ← LowBits(w − ⟨⟨cs2⟩⟩)
+                      if (polyChknorm(r0, GAMMA2 - BETA))
+                          continue main_loop; // ||r0||∞ ≥ γ2 − β
+                      const ct0 = NTT.decode(MultiplyNTTs(t0[i], cHat)); // ⟨⟨ct0⟩⟩ ← NTT−1(cˆ◦ tˆ0)
+                      if (polyChknorm(ct0, GAMMA2))
+                          continue main_loop;
+                      polyAdd(r0, ct0);
+                      // ▷ Signer’s hint
+                      const hint = polyMakeHint(r0, w1[i]); // h ← MakeHint(−⟨⟨ct0⟩⟩, w− ⟨⟨cs2⟩⟩ + ⟨⟨ct0⟩⟩)
+                      h.push(hint.v);
+                      cnt += hint.cnt;
+                  }
+                  if (cnt > OMEGA)
+                      continue; // the number of 1’s in h is greater than ω
+                  x256.clean();
+                  const res = sigCoder.encode([cTilde, cs1, h]); // σ ← sigEncode(c˜, z mod±q, h)
+                  // rho, _K, tr is subarray of secretKey, cannot clean.
+                  cleanBytes(cTilde, cs1, h, cHat, w1, w, z, y, rhoprime, mu, s1, s2, t0, ...A);
+                  return res;
+              }
+              // @ts-ignore
+              throw new Error('Unreachable code path reached, report this error');
+          },
+          verify: (publicKey, msg, sig, externalMu = false) => {
+              // ML-DSA.Verify(pk, M, σ): Verifes a signature σ for a message M.
+              const [rho, t1] = publicCoder.decode(publicKey); // (ρ, t1) ← pkDecode(pk)
+              const tr = shake256(publicKey, { dkLen: TR_BYTES }); // 6: tr ← H(BytesToBits(pk), 512)
+              if (sig.length !== sigCoder.bytesLen)
+                  return false; // return false instead of exception
+              const [cTilde, z, h] = sigCoder.decode(sig); // (c˜, z, h) ← sigDecode(σ), ▷ Signer’s commitment hash c ˜, response z and hint
+              if (h === false)
+                  return false; // if h = ⊥ then return false
+              for (let i = 0; i < L; i++)
+                  if (polyChknorm(z[i], GAMMA1 - BETA))
+                      return false;
+              const mu = externalMu
+                  ? msg
+                  : shake256.create({ dkLen: CRH_BYTES }).update(tr).update(msg).digest(); // 7: µ ← H(tr||M, 512)
+              // Compute verifer’s challenge from c˜
+              const c = NTT.encode(SampleInBall(cTilde)); // c ← SampleInBall(c˜1)
+              const zNtt = z.map((i) => i.slice()); // zNtt = NTT(z)
+              for (let i = 0; i < L; i++)
+                  NTT.encode(zNtt[i]);
+              const wTick1 = [];
+              const xof = XOF128(rho);
+              for (let i = 0; i < K; i++) {
+                  const ct12d = MultiplyNTTs(NTT.encode(polyShiftl(t1[i])), c); //c * t1 * (2**d)
+                  const Az = newPoly(N); // // A * z
+                  for (let j = 0; j < L; j++) {
+                      const aij = RejNTTPoly(xof.get(j, i)); // A[i][j] inplace
+                      polyAdd(Az, MultiplyNTTs(aij, zNtt[j]));
+                  }
+                  // wApprox = A*z - c*t1 * (2**d)
+                  const wApprox = NTT.decode(polySub(Az, ct12d));
+                  // Reconstruction of signer’s commitment
+                  wTick1.push(polyUseHint(wApprox, h[i])); // w ′ ← UseHint(h, w'approx )
+              }
+              xof.clean();
+              // c˜′← H (µ||w1Encode(w′1), 2λ),  Hash it; this should match c˜
+              const c2 = shake256
+                  .create({ dkLen: C_TILDE_BYTES })
+                  .update(mu)
+                  .update(W1Vec.encode(wTick1))
+                  .digest();
+              // Additional checks in FIPS-204:
+              // [[ ||z||∞ < γ1 − β ]] and [[c ˜ = c˜′]] and [[number of 1’s in h is ≤ ω]]
+              for (const t of h) {
+                  const sum = t.reduce((acc, i) => acc + i, 0);
+                  if (!(sum <= OMEGA))
+                      return false;
+              }
+              for (const t of z)
+                  if (polyChknorm(t, GAMMA1 - BETA))
+                      return false;
+              return equalBytes(cTilde, c2);
+          },
+      };
+      return {
+          internal,
+          keygen: internal.keygen,
+          signRandBytes: internal.signRandBytes,
+          sign: (secretKey, msg, ctx = EMPTY, random) => {
+              const M = getMessage(msg, ctx);
+              const res = internal.sign(secretKey, M, random);
+              M.fill(0);
+              return res;
+          },
+          verify: (publicKey, msg, sig, ctx = EMPTY) => {
+              return internal.verify(publicKey, getMessage(msg, ctx), sig);
+          },
+          prehash: (hashName) => ({
+              sign: (secretKey, msg, ctx = EMPTY, random) => {
+                  const M = getMessagePrehash(hashName, msg, ctx);
+                  const res = internal.sign(secretKey, M, random);
+                  M.fill(0);
+                  return res;
+              },
+              verify: (publicKey, msg, sig, ctx = EMPTY) => {
+                  return internal.verify(publicKey, getMessagePrehash(hashName, msg, ctx), sig);
+              },
+          }),
+      };
+  }
+  /** ML-DSA-65 for 192-bit security level. Not recommended after 2030, as per ASD. */
+  const ml_dsa65 = /* @__PURE__ */ getDilithium({
+      ...PARAMS[3],
+      CRH_BYTES: 64,
+      TR_BYTES: 64,
+      C_TILDE_BYTES: 48,
+      XOF128,
+      XOF256,
+  });
+
+  /**
+   * This file is needed to dynamic import noble-post-quantum libs.
+   * Separate dynamic imports are not convenient as they result in multiple chunks,
+   * which ultimately share a lot of code and need to be imported together
+   * when it comes to Proton's ML-DSA + ML-KEM keys.
+   * @access private
+   */
+
+  var noble_post_quantum = /*#__PURE__*/Object.freeze({
+    __proto__: null,
+    ml_dsa65: ml_dsa65,
+    ml_kem768: ml_kem768
   });
 
   // Adapted from the reference implementation in RFC7693

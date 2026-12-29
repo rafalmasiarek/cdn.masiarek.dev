@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-29T00:56:10.603Z",
-  "generated_hour": "2026-12-29T00",
+  "generated_at": "2026-12-29T08:04:14.043Z",
+  "generated_hour": "2026-12-29T08",
   "hostname": "cdn.masiarek.pl",
   "package": "swagger-ui",
   "retention": {
@@ -37,7 +37,7 @@
   ],
   "meta": {
     "source": "cloudflare_graphql",
-    "daily_refreshed_today": true,
-    "previous_generated_at": "2026-12-28T16:14:58.588Z"
+    "daily_refreshed_today": false,
+    "previous_generated_at": "2026-12-29T00:56:10.603Z"
   }
 }

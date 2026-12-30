@@ -1,16 +1,12 @@
 {
-  "generated_at": "2026-12-30T03:25:12.014Z",
-  "generated_hour": "2026-12-30T03",
+  "generated_at": "2026-12-30T11:44:03.088Z",
+  "generated_hour": "2026-12-30T11",
   "hostname": "cdn.masiarek.pl",
   "retention": {
     "hourly_hours": 72,
     "daily_days": 7
   },
   "hourly": [
-    {
-      "t": "2026-12-27T08:00:00Z",
-      "count": 2
-    },
     {
       "t": "2026-12-27T15:00:00Z",
       "count": 1
@@ -118,6 +114,22 @@
     {
       "t": "2026-12-30T00:00:00Z",
       "count": 2
+    },
+    {
+      "t": "2026-12-30T05:00:00Z",
+      "count": 17
+    },
+    {
+      "t": "2026-12-30T09:00:00Z",
+      "count": 3
+    },
+    {
+      "t": "2026-12-30T10:00:00Z",
+      "count": 1
+    },
+    {
+      "t": "2026-12-30T11:00:00Z",
+      "count": 4
     }
   ],
   "daily": [
@@ -152,7 +164,7 @@
   ],
   "meta": {
     "source": "cloudflare_graphql",
-    "daily_refreshed_today": true,
-    "previous_generated_at": "2026-12-29T22:39:30.076Z"
+    "daily_refreshed_today": false,
+    "previous_generated_at": "2026-12-30T03:25:12.014Z"
   }
 }

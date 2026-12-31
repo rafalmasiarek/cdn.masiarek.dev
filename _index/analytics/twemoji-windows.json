@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-31T00:58:19.002Z",
-  "generated_hour": "2026-12-31T00",
+  "generated_at": "2026-12-31T07:50:53.791Z",
+  "generated_hour": "2026-12-31T07",
   "hostname": "cdn.masiarek.pl",
   "package": "twemoji-windows",
   "retention": {
@@ -11,7 +11,7 @@
   "daily": [],
   "meta": {
     "source": "cloudflare_graphql",
-    "daily_refreshed_today": true,
-    "previous_generated_at": "2026-12-30T19:22:20.667Z"
+    "daily_refreshed_today": false,
+    "previous_generated_at": "2026-12-31T00:58:19.002Z"
   }
 }

@@ -13,6 +13,12 @@ jobs:
   analytics:
     runs-on: ubuntu-latest
     steps:
+      - name: Load secrets from 1Password
+        uses: rafalmasiarek/load-secrets-action@latest
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          SECRETS_MAP: ${{ vars.SECRETS_MAP }}
+
       - name: Checkout source
         uses: actions/checkout@v7
         with:
@@ -57,8 +63,8 @@ jobs:
 
       - name: Fetch + write analytics JSONs
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_ZONE_TAG: ${{ secrets.CF_ZONE_TAG }}
+          CF_API_TOKEN: ${{ env.CF_API_TOKEN }}
+          CF_ZONE_TAG: ${{ env.CF_ZONE_TAG }}
           CDN_CUSTOM_DOMAIN: ${{ vars.CDN_CUSTOM_DOMAIN }}
         run: |
           set -euo pipefail

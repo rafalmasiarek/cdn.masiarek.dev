@@ -15,6 +15,12 @@ jobs:
   ui:
     runs-on: ubuntu-latest
     steps:
+      - name: Load secrets from 1Password
+        uses: rafalmasiarek/load-secrets-action@latest
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          SECRETS_MAP: ${{ vars.SECRETS_MAP }}
+
       - name: Checkout source
         uses: actions/checkout@v7
         with:
@@ -85,14 +91,14 @@ jobs:
       - name: Purge Cloudflare cache (index.html, styles.css, app.js)
         if: always()
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_ZONE_TAG: ${{ secrets.CF_ZONE_TAG }}
+          CF_API_TOKEN: ${{ env.CF_API_TOKEN }}
+          CF_ZONE_TAG: ${{ env.CF_ZONE_TAG }}
           CDN_CUSTOM_DOMAIN: ${{ vars.CDN_CUSTOM_DOMAIN }}
         run: |
           set -euo pipefail
           : "${CDN_CUSTOM_DOMAIN:?Missing vars.CDN_CUSTOM_DOMAIN}"
-          : "${CF_API_TOKEN:?Missing secrets.CF_API_TOKEN}"
-          : "${CF_ZONE_TAG:?Missing secrets.CF_ZONE_TAG}"
+          : "${CF_API_TOKEN:?Missing env.CF_API_TOKEN}"
+          : "${CF_ZONE_TAG:?Missing env.CF_ZONE_TAG}"
 
           BASE="https://${CDN_CUSTOM_DOMAIN}"
           curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_TAG}/purge_cache" \
